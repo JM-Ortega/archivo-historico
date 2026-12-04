@@ -1,0 +1,163 @@
+// Ficha de un lugar (Navegar → Lugares → <lugar>, term/index de la taxonomía Lugares).
+
+// Botón en azul de la identidad (mismo tratamiento que .ah-results-toolbar en _search-results.scss).
+@mixin ah-term-button {
+  @include ah-type("small-strong");
+
+  --bs-btn-color: #{$ah-panel};
+  --bs-btn-bg: #{$ah-blue};
+  --bs-btn-border-color: #{$ah-blue};
+  --bs-btn-hover-color: #{$ah-panel};
+  --bs-btn-hover-bg: #{$ah-blue-deep};
+  --bs-btn-hover-border-color: #{$ah-blue-deep};
+  --bs-btn-active-color: #{$ah-panel};
+  --bs-btn-active-bg: #{$ah-blue-deep};
+  --bs-btn-active-border-color: #{$ah-blue-deep};
+  --bs-btn-focus-box-shadow: #{$ah-focus-ring};
+
+  border-radius: $ah-radius-field;
+
+  &,
+  &:hover,
+  &:focus,
+  &:focus-visible,
+  &:active,
+  &.active,
+  &:not(.collapsed) {
+    color: $ah-panel !important;
+
+    i,
+    svg {
+      color: $ah-panel !important;
+    }
+  }
+
+  &:hover,
+  &:focus,
+  &:focus-visible,
+  &:active,
+  &.active {
+    background-color: $ah-blue-deep !important;
+    border-color: $ah-blue-deep !important;
+  }
+}
+
+// --- Encabezado -----------------------------------------------------------------------------------------------------
+
+// Etiqueta «Descripciones archivísticas relacionadas (N)» (sustituye a la pestaña «Related …» de AtoM).
+.ah-term-related {
+  @include ah-type("small-strong");
+
+  display: inline-flex;
+  align-items: center;
+  gap: $ah-space-2;
+  margin: 0 0 $ah-space-4;
+  padding: $ah-space-2 $ah-space-4;
+  border-radius: $ah-radius-field;
+  background-color: $ah-blue;
+  color: $ah-panel;
+
+  i {
+    color: $ah-panel;
+  }
+}
+
+// --- Contenido ------------------------------------------------------------------------------------------------------
+
+.ah-term {
+  color: $ah-text;
+  font-family: $ah-font-sans;
+
+  // Fila «N resultados directamente relacionados / Excluir términos relacionados» (partial term/directTerms):
+  // se presenta como una ficha más, encima de las descripciones.
+  .ah-term-results > :not(.search-result) {
+    @include ah-paper;
+
+    margin: 0;
+    padding: $ah-space-3 $ah-space-4 !important;
+    border: $border-width solid $ah-line !important;
+    color: $ah-blue-deep;
+    font-weight: 700;
+
+    .atom-btn-white {
+      @include ah-term-button;
+    }
+  }
+
+  // Sin descripciones relacionadas.
+  .ah-term-empty {
+    @include ah-paper;
+
+    padding: 3rem $ah-space-5;
+    text-align: center;
+
+    i {
+      color: $ah-blue-secondary;
+      font-size: 2.25rem;
+    }
+
+    p {
+      margin: $ah-space-4 0 0;
+      color: $ah-text-muted;
+      font-size: $ah-font-size-small;
+    }
+  }
+}
+
+// --- Página y barra lateral -------------------------------------------------------------------------------------------
+
+body.term.index:has(.ah-term) {
+  background-color: $ah-canvas;
+
+  // Títulos y subtítulos de la barra lateral («Navegar Lugares», «Restringir resultados por») en azul profundo.
+  #sidebar {
+    h2,
+    h3,
+    h4 {
+      color: $ah-blue-deep;
+      font-family: $ah-font-serif;
+    }
+
+    // Botones de la barra lateral («Restringir resultados por:») en azul.
+    .atom-btn-white {
+      @include ah-term-button;
+    }
+
+    // Pestañas «Vista de árbol / Lista / Búsqueda».
+    .nav-tabs .nav-link {
+      color: $ah-blue-action;
+      font-weight: 700;
+
+      &.active {
+        color: $ah-blue-deep;
+        border-bottom-color: transparent;
+        box-shadow: inset 0 -3px 0 $ah-accent;
+      }
+
+      &:hover,
+      &:focus-visible {
+        color: $ah-blue-deep;
+      }
+    }
+
+    // Elementos del árbol y de la lista de lugares.
+    .list-group-item {
+      a {
+        color: $ah-blue-action;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+          color: $ah-blue-deep;
+          text-decoration: underline;
+        }
+      }
+
+      &.active,
+      &[aria-current] {
+        color: $ah-blue-deep;
+        font-weight: 700;
+      }
+    }
+  }
+}

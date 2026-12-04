@@ -51,7 +51,11 @@
           'useFor' => $useFor,
           'notes' => $notes,
           'descriptions' => QubitTerm::countRelatedInformationObjects($hit->getId()),
+          /* OCULTO-064 (conteo que alimentaba la columna «Registros de autoridad»; ver la tabla más abajo).
+             Se comenta también el cálculo para no hacer una consulta a Elasticsearch por cada fila.
+             Código original:
           'authorities' => TermNavigateRelatedComponent::getEsDocsRelatedToTermCount('QubitActor', $hit->getId()),
+          */
       ];
   }
 ?>
@@ -157,10 +161,15 @@
                     <dt><?php echo __('Descripciones'); ?></dt>
                     <dd class="ah-places-number"><?php echo $row['descriptions']; ?></dd>
                   </div>
+                  <?php /* OCULTO-064 (vista en pantallas estrechas: dato «Autoridades» de cada ficha).
+                     SERVÍA PARA: mostrar cuántos registros de autoridad usan el lugar.
+                     MOTIVO: el archivo no maneja registros de autoridad en este prototipo (ver OCULTO-008).
+                     Código original:
                   <div>
                     <dt><?php echo __('Autoridades'); ?></dt>
                     <dd class="ah-places-number"><?php echo $row['authorities']; ?></dd>
                   </div>
+                  */ ?>
                 </dl>
               </article>
             <?php } ?>
@@ -174,7 +183,12 @@
                   <th scope="col" class="ah-places-col-term"><?php echo __('Término %1%', ['%1%' => mb_strtolower(strip_tags($taxonomyLabel), 'UTF-8')]); ?></th>
                   <th scope="col" class="ah-places-col-note"><?php echo __('Nota sobre el alcance'); ?></th>
                   <th scope="col" class="ah-places-col-count"><?php echo __('Descripciones archivísticas'); ?></th>
+                  <?php /* OCULTO-064
+                     SERVÍA PARA: mostrar en la tabla cuántos registros de autoridad usan cada lugar.
+                     MOTIVO: el archivo no maneja registros de autoridad en este prototipo (ver OCULTO-008); la columna siempre mostraba 0.
+                     Código original:
                   <th scope="col" class="ah-places-col-count"><?php echo __('Registros de autoridad'); ?></th>
+                  */ ?>
                 </tr>
               </thead>
               <tbody>
@@ -199,7 +213,10 @@
                       <?php } ?>
                     </td>
                     <td class="ah-places-number"><?php echo $row['descriptions']; ?></td>
+                    <?php /* OCULTO-064 (celda de la columna «Registros de autoridad»).
+                       Código original:
                     <td class="ah-places-number"><?php echo $row['authorities']; ?></td>
+                    */ ?>
                   </tr>
                 <?php } ?>
               </tbody>
@@ -250,11 +267,18 @@
         </div>
       <?php } ?>
 
+      <?php /* OCULTO-063
+         SERVÍA PARA: barra de acciones (franja gris) con el botón «Agregar nuevo», que abría el formulario para crear un
+         lugar (/term/add?taxonomy=…). Visible para usuarios con permiso de crear términos.
+         MOTIVO: los lugares se crean desde el campo «Lugar de procedencia» al catalogar (o por importación CSV), no a mano
+         desde este listado. Solo se oculta el botón; la dirección /term/add no se bloquea.
+         Código original:
       <?php if (QubitAcl::check($resource, 'createTerm')) { ?>
         <section class="actions ah-places-actions">
           <?php echo link_to(__('Add new'), ['module' => 'term', 'action' => 'add', 'taxonomy' => url_for([$resource, 'module' => 'taxonomy'])], ['class' => 'btn atom-btn-outline-light']); ?>
         </section>
       <?php } ?>
+      */ ?>
     </div>
   </div>
 </section>
