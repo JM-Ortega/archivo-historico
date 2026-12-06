@@ -12,7 +12,7 @@ resueltas antes de usar este procedimiento.
 | --- | --- | --- |
 | DEPLOY | Este script: reemplaza solo las [superficies del paquete](build-artifact.md#contenido-y-límites) y converge permisos | Publicación ordinaria de código y assets del plugin |
 | INSTALL | `tools:install` de AtoM: BD inicial y ficheros de configuración del entorno | Una vez, como `root`, antes del primer DEPLOY |
-| RECONCILE | `config/atom/reconcile*.{sh,php}`: plugins habilitados, ajustes, términos, Privacidad, «Acerca de» y nombre del grupo, en la BD | Fuera del DEPLOY, explícito, como usuario de runtime |
+| RECONCILE | `config/atom/reconcile*.{sh,php}`: plugins habilitados, ajustes (entre ellos el [registro de modificaciones](dev-runbook.md#registro-de-modificaciones-de-descripciones)), términos, Privacidad, «Acerca de» y nombre del grupo, en la BD | Fuera del DEPLOY, explícito, como usuario de runtime |
 | UPGRADE | Otra versión de AtoM, cambio de esquema o migración de datos | No soportado por este procedimiento |
 
 El DEPLOY conserva la BD, `uploads/`, `downloads/`, la configuración del entorno y

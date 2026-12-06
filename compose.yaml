@@ -243,6 +243,8 @@ services:
   #   5. inherit_code_informationobject = 0 (código de referencia = `identifier`, sin anteponer ancestros ni país/repositorio): mismo patrón.
   #   8. nombre `es` del grupo editor (101) = «catalogador» (config/atom/reconcile-group-names.php). Solo ese nombre; no toca permisos,
   #      miembros ni otros grupos. Nombre ajeno a «editor»/«catalogador» u homónimo en otro grupo → STOP sin escribir.
+  #  10. audit_log_enabled = 1 (config/atom/reconcile-audit-log.php): registro nativo de quién y cuándo crea o modifica una
+  #      descripción (RF-06). Mismo patrón que el paso 4.
   # Idempotente y no destructivo. No instala, no siembra ni compila assets.
   #
   #   docker compose run --rm reconcile; echo $?
@@ -279,6 +281,7 @@ services:
       - ./config/atom/content/about-platform.es.md:/project/content/about-platform.es.md:ro
       - ./config/atom/reconcile-multi-repository.php:/project/scripts/reconcile-multi-repository.php:ro
       - ./config/atom/reconcile-group-names.php:/project/scripts/reconcile-group-names.php:ro
+      - ./config/atom/reconcile-audit-log.php:/project/scripts/reconcile-audit-log.php:ro
     depends_on:
       bootstrap:
         condition: service_completed_successfully
