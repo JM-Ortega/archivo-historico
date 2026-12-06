@@ -313,11 +313,13 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
         }
 
         // HAL-01: Folios obligatorios al crear una unidad documental; al editarla, solo si ya tenía un valor.
+        // KAN-173: duplicar también crea una unidad nueva (aquí `resource` es la original, con su id): se exigen igual, aunque
+        // la original sea una ficha histórica sin Folios.
         if ('extentAndMedium' === $field) {
             if (arUnicaucaCatalogingLevels::PROFILE_UNIT !== $profile) {
                 return false;
             }
-            if ($this->isNewDescription() || !isset($this->resource->id)) {
+            if ($this->isNewDescription() || isset($this->request->source) || !isset($this->resource->id)) {
                 return true;
             }
 
@@ -582,6 +584,10 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
             $childLevel = new QubitInformationObject();
             $childLevel->identifier = '' === $value('identifier') ? null : $value('identifier');
             $childLevel->title = $value('title');
+            // KAN-164: los Folios de la unidad nueva (obligatorios en la unidad documental, validados en childRowErrors).
+            if ('' !== $value('extentAndMedium')) {
+                $childLevel->extentAndMedium = $value('extentAndMedium');
+            }
             $childLevel->setPublicationStatus($childrenPublicationStatusId);
 
             $level = '' === $value('levelOfDescription') ? null : QubitTerm::getById($value('levelOfDescription'));

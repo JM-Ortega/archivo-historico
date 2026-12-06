@@ -19,7 +19,8 @@
   <?php if (isset($errorSchema)) { ?>
     <?php
         // KAN-173: es el repaso de completitud ISAD(G) de AtoM (solo para quien edita), no un error: la ficha está guardada
-        // y el formulario no exige estos datos (los folios son opcionales). Un elemento vacío se nombra como en el
+        // y el formulario no exige estos datos a una ficha que ya existe sin ellos (p. ej. una unidad histórica sin folios: KAN-164
+        // solo los exige al crear una unidad documental). Un elemento vacío se nombra como en el
         // formulario; cualquier otro aviso (p. ej. nivel incoherente con el superior) conserva su texto.
         // Los nombres son los del formulario del perfil de la ficha (Unidad: Signatura, Folios, Fecha; Agrupación y sin nivel:
         // Volumen y soporte, Fechas). Un elemento que el formulario del perfil no ofrece (el identificador de una agrupación)

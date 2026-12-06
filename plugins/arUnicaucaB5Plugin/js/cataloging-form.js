@@ -239,6 +239,24 @@
       }
     });
 
+    // KAN-173/KAN-164: si el formulario vuelve con un error y hay filas escritas en «Agregar nuevos niveles inferiores» (p. ej. una
+    // unidad sin Folios), la tabla está dentro de los campos adicionales, cerrados: se abre para que el catalogador vea la fila
+    // y complete el dato sin perder lo escrito. El mensaje general ya está visible arriba.
+    if (document.querySelector(".alert-danger")) {
+      const filledChild = Array.from(root.querySelectorAll('[name^="updateChildLevels"]')).some(
+        (el) => el.type !== "hidden" && el.value !== "" && el.closest("tr") && el.closest("tr").nextElementSibling,
+      );
+      if (filledChild) {
+        const childPanel = root.querySelector('[name^="updateChildLevels"]').closest(".accordion-collapse");
+        if (childPanel) {
+          bootstrap.Collapse.getOrCreateInstance(childPanel, { toggle: false }).show();
+        }
+        if (additionalPanel) {
+          bootstrap.Collapse.getOrCreateInstance(additionalPanel, { toggle: false }).show();
+        }
+      }
+    }
+
     // La adaptación solo rige desde aquí: sin este script (JavaScript desactivado, bundle caído o aún cargando) la raíz no
     // lleva `.ah-js` y la página es el formulario general completo, sin estado inicial ni ocultación.
     // Si el bundle llega tarde y el catalogador ya empezó a escribir en ese formulario completo, no se le esconde la ficha:

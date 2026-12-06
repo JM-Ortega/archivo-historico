@@ -325,6 +325,8 @@
         $sameSignature = $serialize($request('/index.php/informationobject/add')['body']);
         $sameSignature = $set($sameSignature, 'identifier', [$signatura]);
         $sameSignature = $set($sameSignature, 'levelOfDescription', ['/index.php/'.QubitTerm::getById($fileId)->slug]);
+        // KAN-164: crear una unidad documental exige Folios; se envían para que este caso pruebe solo la signatura.
+        $sameSignature = $set($sameSignature, 'extentAndMedium', ['2 folios']);
         $r = $save('/index.php/informationobject/add', $sameSignature);
         $check('la misma signatura se permite en una unidad documental nueva', 302, $r['code']);
         $unit = (int) $r['id'];
@@ -333,6 +335,7 @@
         $duplicate = $serialize($request('/index.php/informationobject/add')['body']);
         $duplicate = $set($duplicate, 'identifier', [$signatura]);
         $duplicate = $set($duplicate, 'levelOfDescription', ['/index.php/'.QubitTerm::getById($itemId)->slug]);
+        $duplicate = $set($duplicate, 'extentAndMedium', ['2 folios']);
         $r = $save('/index.php/informationobject/add', $duplicate);
         $check('una signatura repetida entre unidades simples y compuestas no se guarda', [200, true], [
             $r['code'], false !== strpos($r['body'], 'Esta signatura ya está asignada a otra unidad documental.'),
@@ -623,7 +626,7 @@
             $valueFields = [
                 'editEvents' => ['date', 'startDate', 'endDate'], 'isadNotes' => ['content'], 'isadPublicationNotes' => ['content'],
                 'isadArchivistsNotes' => ['content'], 'alternativeIdentifiers' => ['label', 'identifier'],
-                'updateChildLevels' => ['identifier', 'levelOfDescription', 'title', 'date'],
+                'updateChildLevels' => ['identifier', 'levelOfDescription', 'title', 'extentAndMedium', 'date'],
             ];
             $pattern = '/^('.implode('|', array_keys($valueFields)).')\[(\d+)\]\[(\w+)\]$/';
             foreach ($pairs as [$name, $value]) {

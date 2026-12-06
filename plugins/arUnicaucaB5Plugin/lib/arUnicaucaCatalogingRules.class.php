@@ -119,6 +119,11 @@ class arUnicaucaCatalogingRules
             }
         }
 
+        // KAN-164: en la unidad documental los Folios nunca son solo caracteres invisibles (valdría como vacío y se guardaría).
+        if ($isUnit && self::isInvisibleOnly(self::raw($post, 'extentAndMedium'))) {
+            $fields['extentAndMedium'] = 'Los folios no pueden estar formados solo por caracteres invisibles.';
+        }
+
         foreach (self::SHORT_FIELDS as $name => $label) {
             if (('title' !== $name || !$isUnit) && self::isTooLong(self::text($post, $name))) {
                 $fields[$name] = "{$label} admite como máximo ".self::SHORT_MAX.' caracteres.';
@@ -195,12 +200,18 @@ class arUnicaucaCatalogingRules
 
                 continue;
             }
+            $extent = self::text($row, 'extentAndMedium');
             foreach ([$identifier, $title, self::text($row, 'date')] as $value) {
                 if (self::isTooLong($value)) {
                     $errors[] = $prefix.'la signatura, el título y la fecha admiten como máximo '.self::SHORT_MAX.' caracteres.';
 
                     break;
                 }
+            }
+
+            // Folios (columna TEXT, como en el formulario principal): solo el límite de bytes de AtoM.
+            if (strlen(self::raw($row, 'extentAndMedium')) > self::TEXT_MAX_BYTES) {
+                $errors[] = $prefix.'los folios son demasiado largos para guardarse. El máximo ronda los 65.000 caracteres.';
             }
 
             $profile = arUnicaucaCatalogingLevels::profile($level);
@@ -220,6 +231,15 @@ class arUnicaucaCatalogingRules
                 }
                 $seen[] = $identifier;
             }
+            // KAN-164: crear una unidad documental exige Folios, también desde «Agregar nuevos niveles inferiores». Las
+            // agrupaciones (y las descripciones sin nivel) no lo exigen.
+            if (arUnicaucaCatalogingLevels::PROFILE_UNIT === $profile) {
+                if (self::isInvisibleOnly(self::raw($row, 'extentAndMedium'))) {
+                    $errors[] = $prefix.'los folios no pueden estar formados solo por caracteres invisibles.';
+                } elseif (self::isBlank($extent)) {
+                    $errors[] = $prefix.'escribe los folios de la unidad documental.';
+                }
+            }
 
             if (!self::isAllowedUnder($level, $parentLevel)) {
                 $errors[] = $prefix.'un(a) «'.$level.'» no puede quedar dentro de esta descripción según su nivel.';
@@ -236,7 +256,7 @@ class arUnicaucaCatalogingRules
     /** La fila de niveles inferiores tiene algo escrito (la fila vacía final de la tabla no cuenta). */
     public static function isChildRowUsed(array $row): bool
     {
-        foreach (['identifier', 'levelOfDescription', 'title', 'date', 'startDate', 'endDate'] as $field) {
+        foreach (['identifier', 'levelOfDescription', 'title', 'extentAndMedium', 'date', 'startDate', 'endDate'] as $field) {
             if ('' !== trim(self::raw($row, $field))) {
                 return true;
             }

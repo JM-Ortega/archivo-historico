@@ -265,7 +265,7 @@
 
         echo "== H-02: registro de modificaciones ==\n";
         $check('el registro de modificaciones está activo', '1', (string) $one("SELECT i.value FROM setting s JOIN setting_i18n i ON i.id = s.id AND i.culture = s.source_culture WHERE s.name = 'audit_log_enabled'"));
-        $r = $add(['identifier' => "AUD-{$run}", 'levelOfDescription' => $levelUrl('Item')]);
+        $r = $add(['identifier' => "AUD-{$run}", 'levelOfDescription' => $levelUrl('Item'), 'extentAndMedium' => '3 folios']);
         $audited = (int) $r['id'];
         $log = static fn () => $q('SELECT user_id, user_name, action_type_id, created_at FROM audit_log WHERE object_id = ? ORDER BY id', [$audited]);
         $check('el alta queda registrada con usuario y fecha', [[$userId, $userName, QubitTerm::USER_ACTION_CREATION_ID, true]],
@@ -296,7 +296,7 @@
         $check('anónimo: sin acceso al Historial', [true, false], [$denied($histCode, $histBody), false !== strpos($histBody, 'ah-updates-table')]);
 
         echo "== H-04: fechas Desde / Hasta ==\n";
-        $dated = static fn (string $s, string $e, string $text = '') => ['identifier' => 'F-'.bin2hex(random_bytes(3))."-{$run}", 'levelOfDescription' => $levelUrl('Item'), 'editEvents[0][date]' => $text, 'editEvents[0][startDate]' => $s, 'editEvents[0][endDate]' => $e];
+        $dated = static fn (string $s, string $e, string $text = '') => ['identifier' => 'F-'.bin2hex(random_bytes(3))."-{$run}", 'levelOfDescription' => $levelUrl('Item'), 'extentAndMedium' => '3 folios', 'editEvents[0][date]' => $text, 'editEvents[0][startDate]' => $s, 'editEvents[0][endDate]' => $e];
         foreach (['12/03/1810', '1810-02-30', 'abc', 'marzo 1810', '1810-13-45'] as $bad) {
             $rejectedAdd("alta con Desde «{$bad}»: se rechaza con mensaje", $dated($bad, ''), "«{$bad}» no es una fecha válida en «Desde»");
         }
@@ -351,11 +351,12 @@
         $check('un `displayStandard` enviado se ignora: la descripción sigue con su estándar', [302, $stdBefore], [$r['code'], $one('SELECT display_standard_id FROM information_object WHERE id = ?', [$legacy])]);
 
         echo "== H-12 y H-13: textos que no caben y sin caracteres visibles ==\n";
-        $unit = static fn (string $identifier) => ['identifier' => $identifier, 'levelOfDescription' => $levelUrl('Item')];
+        // KAN-164: crear una unidad documental exige Folios; esta precondición los incluye para que cada caso pruebe solo lo suyo.
+        $unit = static fn (string $identifier) => ['identifier' => $identifier, 'levelOfDescription' => $levelUrl('Item'), 'extentAndMedium' => '3 folios'];
         $rejectedAdd('signatura de 1025 caracteres', $unit(str_repeat('x', 1025)), 'admite como máximo 1024 caracteres');
         $rejectedAdd('título de agrupación de 1100 caracteres', ['levelOfDescription' => $levelUrl('Series'), 'title' => str_repeat('t', 1100)], 'El título admite como máximo 1024');
         $rejectedAdd('Contenido de 70 000 caracteres', $unit("L1-{$run}") + ['scopeAndContent' => str_repeat('c', 70000)], 'Este texto es demasiado largo');
-        $rejectedAdd('Folios de 70 000 caracteres', $unit("L2-{$run}") + ['extentAndMedium' => str_repeat('f', 70000)], 'Este texto es demasiado largo');
+        $rejectedAdd('Folios de 70 000 caracteres', ['extentAndMedium' => str_repeat('f', 70000)] + $unit("L2-{$run}"), 'Este texto es demasiado largo');
         $rejectedAdd('observación de 70 000 caracteres', $unit("L3-{$run}") + ['isadNotes[0][content]' => str_repeat('n', 70000)], 'Uno de los textos de las tablas');
         $rejectedAdd('signatura formada por un espacio de no separación', $unit("\u{00A0}"), 'solo por caracteres invisibles');
         $rejectedAdd('signatura de caracteres de ancho cero', $unit("\u{200B}\u{FEFF}"), 'solo por caracteres invisibles');
@@ -398,7 +399,7 @@
         $r = $save($path($series, '/edit'), $fill($form($path($series, '/edit')), $child([['levelOfDescription' => $item, 'identifier' => $markup], ['levelOfDescription' => $item, 'identifier' => $markup]])));
         $check('mensajes con lo escrito por el usuario: se muestra escapado', [200, false, true], [$r['code'], false !== strpos($r['body'], "<b id=\"x{$run}\">"), false !== strpos($r['body'], '&lt;b id=&quot;x'.$run)]);
         $r = $save($path($series, '/edit'), $fill($form($path($series, '/edit')), $child([
-            ['levelOfDescription' => $item, 'identifier' => " HIJA-{$run} ", 'title' => 'Otro título', 'date' => 'ca. 1810'],
+            ['levelOfDescription' => $item, 'identifier' => " HIJA-{$run} ", 'title' => 'Otro título', 'extentAndMedium' => ' 12 folios ', 'date' => 'ca. 1810'],
             ['levelOfDescription' => (string) $level('Subseries'), 'title' => "Subserie {$run}"],
         ])));
         $children = $q('SELECT io.id, io.identifier, i.title FROM information_object io JOIN information_object_i18n i ON i.id = io.id WHERE io.parent_id = ? ORDER BY io.lft', [$series]);
@@ -460,6 +461,115 @@
         $free = $io('Series', "LIBRE-{$run}", QubitInformationObject::ROOT_ID, "Título libre {$run}");
         $r = $save($path($free, '/edit'), $fill($form($path($free, '/edit')), ['levelOfDescription' => '', 'identifier' => "LIBRE-{$run}"]));
         $check('una descripción sin nivel conserva su título propio al editarla', [302, "Título libre {$run}"], [$r['code'], $titleOf($free)]);
+
+        echo "== KAN-164 (Folios) integrados con las reglas de catalogación ==\n";
+        $needFolios = 'Escribe los folios de la unidad documental.';
+        $extentOf = static fn (int $id) => $one("SELECT extent_and_medium FROM information_object_i18n WHERE id = ? AND culture = 'es'", [$id]);
+        $bare = static fn (string $identifier, string $level = 'Item') => ['identifier' => $identifier, 'levelOfDescription' => $levelUrl($level)];
+        foreach (['Item' => 'simple', 'File' => 'compuesta'] as $levelName => $kind) {
+            $rejectedAdd("alta de unidad {$kind} sin Folios: se rechaza con mensaje", $bare("FOL-{$kind}-{$run}", $levelName), $needFolios);
+            $rejectedAdd("alta de unidad {$kind} con Folios de solo espacios: se rechaza", $bare("FOL-{$kind}-{$run}", $levelName) + ['extentAndMedium' => '   '], $needFolios);
+            $rejectedAdd("alta de unidad {$kind} con Folios de espacio de no separación: se rechaza", $bare("FOL-{$kind}-{$run}", $levelName) + ['extentAndMedium' => "\u{00A0}"], 'Los folios no pueden estar formados solo por caracteres invisibles');
+            $rejectedAdd("alta de unidad {$kind} con Folios de ancho cero: se rechaza", $bare("FOL-{$kind}-{$run}", $levelName) + ['extentAndMedium' => "\u{200B}\u{FEFF}"], 'Los folios no pueden estar formados solo por caracteres invisibles');
+            $r = $add($bare("FOL-{$kind}-{$run}", $levelName) + ['extentAndMedium' => '  5 folios  ']);
+            $check("alta de unidad {$kind} con Folios: se guarda con el valor recortado", [302, '5 folios'], [$r['code'], $extentOf((int) $r['id'])]);
+        }
+        $before = $count();
+        $r = $add(['levelOfDescription' => $levelUrl('Series'), 'title' => "Serie sin folios {$run}"]);
+        $check('las agrupaciones se siguen creando sin Folios', [302, null, $before + 1], [$r['code'], $extentOf((int) $r['id']), $count()]);
+        $r = $add(['levelOfDescription' => $levelUrl('Series'), 'title' => "Serie folios invisibles {$run}", 'extentAndMedium' => "\u{200B}"]);
+        $check('una agrupación con Volumen y soporte invisible no cambia de regla (se guarda)', 302, $r['code']);
+
+        // Edición de una unidad con Folios: no se pueden vaciar (ni dejar invisibles) y la BD conserva el valor.
+        $withFolios = $io('Item', "FOLED-{$run}");
+        QubitPdo::modify("UPDATE information_object_i18n SET extent_and_medium = '7 folios' WHERE id = ?", [$withFolios]);
+        foreach (['vacío' => ['', $needFolios], 'espacios' => ['   ', $needFolios], 'invisible' => ["\u{200B}", 'Los folios no pueden estar formados solo por caracteres invisibles']] as $label => [$value, $message]) {
+            $r = $save($path($withFolios, '/edit'), $fill($form($path($withFolios, '/edit')), ['extentAndMedium' => $value]));
+            $check("editar vaciando los Folios ({$label}): se rechaza y se conserva el valor", [200, true, '7 folios'], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), $message), $extentOf($withFolios)]);
+        }
+        $r = $save($path($withFolios, '/edit'), $fill($form($path($withFolios, '/edit')), ['extentAndMedium' => '8 folios']));
+        $check('editar cambiando los Folios por otro valor: se guarda', [302, '8 folios'], [$r['code'], $extentOf($withFolios)]);
+
+        // Ficha histórica sin Folios: se edita sin inventar el dato; escribir algo invisible sí se rechaza.
+        $historic = $io('Item', "FOLHIST-{$run}");
+        $r = $save($path($historic, '/edit'), $fill($form($path($historic, '/edit')), ['scopeAndContent' => 'Texto editado sin folios.']));
+        $check('unidad histórica sin Folios: se edita sin pedir Folios y sigue sin ellos', [302, null], [$r['code'], $extentOf($historic)]);
+        $r = $save($path($historic, '/edit'), $fill($form($path($historic, '/edit')), ['extentAndMedium' => "\u{200B}"]));
+        $check('unidad histórica: escribir solo caracteres invisibles en Folios se rechaza', [200, null], [$r['code'], $extentOf($historic)]);
+
+        // Duplicar: es un alta nueva, parte de los Folios de la original y exige que los haya.
+        $source = $io('Item', "FOLSRC-{$run}");
+        QubitPdo::modify("UPDATE information_object_i18n SET extent_and_medium = '9 folios' WHERE id = ?", [$source]);
+        $dupPath = "/index.php/informationobject/add?source={$source}";
+        $dupForm = $form($dupPath);
+        $r = $save($dupPath, $fill($dupForm, ['identifier' => "FOLDUP-{$run}"]));
+        $check('duplicar una unidad con Folios: la copia los conserva y se guarda', [302, '9 folios'], [$r['code'], $extentOf((int) $r['id'])]);
+        if (null !== $r['id']) {
+            $created['io'][] = (int) $r['id'];
+        }
+        $r = $save($dupPath, $fill($dupForm, ['identifier' => "FOLDUP2-{$run}", 'extentAndMedium' => '']));
+        $check('duplicar y vaciar los Folios: se rechaza', [200, true], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), $needFolios)]);
+        $dupHistoric = "/index.php/informationobject/add?source={$historic}";
+        $r = $save($dupHistoric, $fill($form($dupHistoric), ['identifier' => "FOLDUP3-{$run}"]));
+        $check('duplicar una ficha histórica sin Folios: es un alta nueva y los exige', [200, true], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), $needFolios)]);
+
+        // Cambio de nivel.
+        $fol = $io('Series', "FOLNIV-{$run}", QubitInformationObject::ROOT_ID, "Serie con folios {$run}");
+        QubitPdo::modify("UPDATE information_object_i18n SET extent_and_medium = '4 vols.' WHERE id = ?", [$fol]);
+        $r = $save($path($fol, '/edit'), $fill($form($path($fol, '/edit')), ['levelOfDescription' => $levelUrl('Item'), 'identifier' => "FOLNIV-{$run}", 'extentAndMedium' => '']));
+        $check('agrupación con valor que pasa a unidad y vacía el campo: se rechaza', [200, true], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), $needFolios)]);
+        $r = $save($path($fol, '/edit'), $fill($form($path($fol, '/edit')), ['levelOfDescription' => $levelUrl('Item'), 'identifier' => "FOLNIV-{$run}"]));
+        $check('agrupación con valor que pasa a unidad conservándolo: se guarda', [302, '4 vols.'], [$r['code'], $extentOf($fol)]);
+
+        // Agregar nuevos niveles inferiores.
+        $parent = $io('Series', "FOLPAD-{$run}");
+        $childPost = static fn (array $rows) => array_reduce(array_keys($rows), static function ($out, $i) use ($rows) {
+            foreach ($rows[$i] as $k => $v) {
+                $out["updateChildLevels[{$i}][{$k}]"] = $v;
+            }
+
+            return $out;
+        }, []);
+        $itemId = (string) $level('Item');
+        $fileId = (string) $level('File');
+        foreach (['unidad simple sin Folios' => [['levelOfDescription' => $itemId, 'identifier' => "NF1-{$run}"]], 'unidad compuesta sin Folios' => [['levelOfDescription' => $fileId, 'identifier' => "NF2-{$run}", 'extentAndMedium' => '  ']]] as $label => $rows) {
+            $stateBefore = $state($parent);
+            $total = $count();
+            $r = $save($path($parent, '/edit'), $fill($form($path($parent, '/edit')), ['scopeAndContent' => 'No debe guardarse.'] + $childPost($rows)));
+            $check("niveles inferiores, {$label}: se rechaza sin cambios parciales", [200, true, 0, $stateBefore], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), 'escribe los folios de la unidad documental.'), $count() - $total, $state($parent)]);
+        }
+        $r = $save($path($parent, '/edit'), $fill($form($path($parent, '/edit')), $childPost([['levelOfDescription' => $itemId, 'identifier' => "NF3-{$run}", 'extentAndMedium' => "\u{200B}"]])));
+        $check('niveles inferiores, Folios invisibles: se rechaza', [200, true], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), 'los folios no pueden estar formados solo por caracteres invisibles')]);
+        // Mismo criterio que el formulario principal: el límite de Folios es el de la columna TEXT y lo invisible solo se rechaza en unidades.
+        $stateBefore = $state($parent);
+        $r = $save($path($parent, '/edit'), $fill($form($path($parent, '/edit')), $childPost([['levelOfDescription' => $itemId, 'identifier' => "NG-{$run}", 'extentAndMedium' => str_repeat('f', 1100)]])));
+        $kidsNow = (int) $one('SELECT COUNT(*) FROM information_object WHERE parent_id = ?', [$parent]);
+        $check('niveles inferiores: Folios de 1100 caracteres (caben en la columna TEXT) se guardan', [302, 1], [$r['code'], $kidsNow]);
+        foreach ($q('SELECT id FROM information_object WHERE parent_id = ?', [$parent]) as $k) {
+            $created['io'][] = (int) $k['id'];
+            QubitPdo::modify('DELETE FROM audit_log WHERE object_id = ?', [(int) $k['id']]);
+            $o = QubitInformationObject::getById((int) $k['id']);
+            $o->delete();
+        }
+        $r = $save($path($parent, '/edit'), $fill($form($path($parent, '/edit')), $childPost([['levelOfDescription' => $itemId, 'identifier' => "NH-{$run}", 'extentAndMedium' => str_repeat('f', 70000)]])));
+        $check('niveles inferiores: Folios de 70 000 caracteres se rechazan', [200, true], [$r['code'], false !== strpos(html_entity_decode($r['body'], ENT_QUOTES), 'los folios son demasiado largos')]);
+        $r = $save($path($parent, '/edit'), $fill($form($path($parent, '/edit')), $childPost([['levelOfDescription' => (string) $level('Subseries'), 'title' => "Sub invisible {$run}", 'extentAndMedium' => "\u{200B}"]])));
+        $check('niveles inferiores: Folios invisibles en una agrupación no cambian de regla (se guardan)', 302, $r['code']);
+        foreach ($q('SELECT id FROM information_object WHERE parent_id = ?', [$parent]) as $k) {
+            QubitPdo::modify('DELETE FROM audit_log WHERE object_id = ?', [(int) $k['id']]);
+            QubitInformationObject::getById((int) $k['id'])->delete();
+        }
+        $r = $save($path($parent, '/edit'), $fill($form($path($parent, '/edit')), $childPost([
+            ['levelOfDescription' => $itemId, 'identifier' => "NU-{$run}", 'extentAndMedium' => ' 11 folios '],
+            ['levelOfDescription' => $fileId, 'identifier' => "NC-{$run}", 'extentAndMedium' => '22 folios'],
+            ['levelOfDescription' => (string) $level('Subseries'), 'title' => "Subserie sin folios {$run}"],
+        ])));
+        $kids = $q('SELECT io.id, io.identifier, i.extent_and_medium e FROM information_object io JOIN information_object_i18n i ON i.id = io.id AND i.culture = \'es\' WHERE io.parent_id = ? ORDER BY io.lft', [$parent]);
+        foreach ($kids as $k) {
+            $created['io'][] = (int) $k['id'];
+        }
+        $check('niveles inferiores: las unidades guardan sus Folios (recortados) y la agrupación se crea sin ellos', [302, [["NU-{$run}", '11 folios'], ["NC-{$run}", '22 folios'], [null, null]]], [$r['code'], array_map(static fn ($k) => [$k['identifier'], $k['e']], $kids)]);
+        $check('niveles inferiores: la columna Folios existe en el formulario', true, false !== strpos($request($path($parent, '/edit'))['body'], 'name="updateChildLevels[0][extentAndMedium]"'));
 
         echo "== H-06: rutas que saltaban las reglas ==\n";
         foreach (['/informationobject/multiFileUpload', '/informationobject/multiFileUpdate', '/sfRadPlugin/edit', '/sfDcPlugin/edit', '/sfModsPlugin/edit', '/arDacsPlugin/edit'] as $suffix) {
