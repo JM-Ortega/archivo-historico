@@ -52,7 +52,9 @@ Cascada:
 @import "header";
 @import "footer";
 
-@include media-breakpoint-up(md) {
+// El contenedor de AtoM (container-xxl) ocupa todo el ancho por debajo de 1400px: el corrimiento
+// solo cabe cuando hay margen lateral suficiente; por debajo de 1500px sacaba el panel de la pantalla (HAL-06).
+@media (min-width: 1500px) {
   #sidebar {
     position: relative;
     left: -4rem;
