@@ -36,6 +36,13 @@ tribute = by_id["10 (Ind. C I -10 t)"]
 check(tribute["alternativeIdentifiers"] == "10 (Ind. C 1- 10 t)", "código OCR normalizado y original conservado")
 check(tribute["eventStartDates"] == "1819-02-15|1819-02-15" and tribute["eventEndDates"] == "1819-02-17|1819-02-17", "rango de días en un mes")
 check(quarantine[0]["eventStartDates"] == "", "rango invertido no se convierte a fechas")
+
+import os  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "adapters", "atom"))
+import dates_es  # noqa: E402
+check(dates_es.parse("28 de junio de 1819 - 25 de m7519ayo de 1821") == ("", "", "ano_fuera_de_rango"),
+      "un año fuera de 1500–1950 (errata de la ficha 1169) no se convierte")
+check(dates_es.parse("1500")[2] == "" and dates_es.parse("31 de diciembre de 1950")[2] == "", "los extremos 1500 y 1950 se aceptan")
 print("PASS")
 
 # Comparación con el catálogo anterior (migration/independencia.py): las correcciones de OCR no cuentan como cambios.
