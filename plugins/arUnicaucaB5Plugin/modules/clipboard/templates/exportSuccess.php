@@ -101,11 +101,11 @@
                     <div id="exportLevels">
                       <?php /* OCULTO-041
                              SERVÍA PARA: elegir, entre todos los niveles de descripción de la taxonomía, los de las descripciones descendientes que se incluyen en la exportación.
-                             MOTIVO: por ahora el archivo maneja los niveles Fondo, Sección, Serie y Subserie (el nivel Asunto queda pendiente de aclarar); los demás niveles se excluyen de la lista por condición.
+                             MOTIVO: por ahora el archivo maneja los niveles Fondo, Sección, Serie, Subserie y Unidad documental simple y compuesta (el nivel Asunto queda pendiente de aclarar); los demás niveles se excluyen de la lista por condición.
                              Código original: la lista mostraba todos los niveles de la taxonomía.
                           */ ?>
                       <?php
-                          $allowedLevels = ['fondo', 'sección', 'serie', 'subserie'];
+                          $allowedLevels = ['fondo', 'sección', 'serie', 'subserie', 'unidad documental simple', 'unidad documental compuesta'];
                           $levelsWidget = $form->levels->getWidget();
                           $levelChoices = array_filter(
                               $levelsWidget->getChoices(),
@@ -114,9 +114,10 @@
                               }
                           );
                           $levelsWidget->setOption('choices', $levelChoices);
-                          $levelsWidget->setAttribute('size', max(count($levelChoices), 4));
+                          $levelsWidget->setAttribute('size', max(count($levelChoices), 5));
+                          $levelsWidget->setAttribute('data-ah-level-picker', '1');
                           $levelsLabel = __('Seleccione los niveles de las descripciones descendientes que se incluirán');
-                          $levelsHelp = __('Si no se selecciona ningún nivel, la exportación fallará. Puede usar las teclas Control (⌘ en Mac) y/o Mayús para seleccionar varios valores del menú de niveles de descripción. Es necesario incluir los niveles que están por encima del nivel que desea exportar, hasta el nivel del registro que está en el portapapeles inclusive. De lo contrario, no se incluirá ningún registro en la exportación.');
+                          $levelsHelp = __('Haga clic en cada nivel que quiera incluir; vuelva a hacer clic para quitarlo. Al elegir un nivel se marcan también los niveles superiores, porque la exportación recorre el árbol desde la descripción del portapapeles y sin ellos no encontraría nada. Por ejemplo, para exportar las series de un fondo se exportan también el fondo y sus secciones.');
                           $levelsWidget->setLabel($levelsLabel);
                           $levelsWidget->setOption('help', $levelsHelp);
                           $form->getWidgetSchema()->setHelp('levels', $levelsHelp);
