@@ -17,8 +17,12 @@
     <div class="ah-clipboard-load__notice">
       <i class="fas fa-info-circle" aria-hidden="true"></i>
       <div>
-        <p><?php echo __('Enter the ID of the saved clipboard you would like to load.'); ?></p>
-        <p><?php echo __('In the "Action" selector, indicate whether you want to <strong>merge</strong> the saved clipboard with the entries on the current clipboard or <strong>replace</strong> (overwrite) the current clipboard with the saved one.'); ?></p>
+        <p><?php echo __('Use esta página para recuperar una selección de descripciones que guardó antes con el botón «Guardar» del portapapeles.'); ?></p>
+        <p><?php echo __('Escriba el número (ID) que obtuvo al guardar y elija qué hacer con las descripciones que tiene ahora en el portapapeles:'); ?></p>
+        <ul class="mb-0">
+          <li><?php echo __('%1%Agregar a las actuales%2%: suma las descripciones guardadas a las que ya tiene.', ['%1%' => '<strong>', '%2%' => '</strong>']); ?></li>
+          <li><?php echo __('%1%Reemplazar las actuales%2%: borra lo que tiene ahora y deja solo las descripciones guardadas.', ['%1%' => '<strong>', '%2%' => '</strong>']); ?></li>
+        </ul>
       </div>
     </div>
 
@@ -29,13 +33,14 @@
         <h2 class="ah-clipboard-load__title"><?php echo __('Opciones de carga'); ?></h2>
         <div class="ah-clipboard-load__body">
           <?php echo render_field($form->clipboardPassword->label(__('Clipboard ID'))); ?>
-          <?php echo render_field($form->mode->label(__('Action'))); ?>
+          <?php $form->mode->getWidget()->setOption('choices', ['merge' => __('Agregar a las descripciones actuales'), 'replace' => __('Reemplazar las descripciones actuales')]); ?>
+          <?php echo render_field($form->mode->label(__('¿Qué hacer con el portapapeles actual?'))); ?>
         </div>
       </div>
 
       <ul class="actions ah-clipboard-load__actions mb-0 nav gap-2">
-        <li><input class="btn atom-btn-outline-light" type="submit" name="load" value="<?php echo __('Load'); ?>"/></li>
-        <li><input class="btn atom-btn-outline-light" type="submit" name="loadView" value="<?php echo __('Load and view'); ?>"/></li>
+        <li><input class="btn atom-btn-outline-light" type="submit" name="load" value="<?php echo __('Cargar'); ?>"/></li>
+        <li><input class="btn atom-btn-outline-light" type="submit" name="loadView" value="<?php echo __('Cargar y ver'); ?>"/></li>
       </ul>
     </form>
   </div>

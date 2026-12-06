@@ -28,6 +28,23 @@
 
   const messages = [
     {
+      test: /Clipboard saved with/,
+      html: (alert) => {
+        const text = alert.textContent;
+        const count = (text.match(/saved with (\d+) item/) || [])[1] || "";
+        const id = (text.match(/Clipboard ID is (\d+)/) || [])[1] || "";
+        const days = (text.match(/after (\d+) day/) || [])[1];
+        const link = alert.querySelector("a.alert-link");
+        const href = link ? link.getAttribute("href") : "#";
+        const retention = days
+          ? ` Este número se puede usar durante <strong>${escapeHtml(days)} días</strong>.`
+          : "";
+
+        return `<p class="mb-1">Se guardó el portapapeles con ${escapeHtml(count)} descripción(es). Su número es <strong>${escapeHtml(id)}</strong>.</p>`
+          + `<p class="mb-0">Anótelo: para recuperar esta selección más adelante, vaya al menú del portapapeles, elija <a class="alert-link" href="${escapeHtml(href)}">Cargar portapapeles</a> y escriba ese número.${retention}</p>`;
+      },
+    },
+    {
       test: /export package is being built/,
       html: (alert) => {
         const entity = (alert.textContent.match(/Your (.+?) export package is being built/) || [])[1] || "";
@@ -83,7 +100,7 @@
   };
 
   $(document).ajaxComplete((event, xhr, settings) => {
-    if (!settings || !/clipboard\/export/.test(settings.url || "")) {
+    if (!settings || !/clipboard\/(export|load|save)/.test(settings.url || "")) {
       return;
     }
 
@@ -94,7 +111,7 @@
     }
 
     translateAlert($newest[0]);
-    $wrapper.children(".alert[data-uc-export-alert]").not($newest).remove();
+    $wrapper.children(".alert[data-uc-export-alert], .alert-clipboard-remove").not($newest).remove();
     $newest.attr("data-uc-export-alert", "1");
   });
 })();
