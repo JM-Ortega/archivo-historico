@@ -136,6 +136,8 @@
                 <?php echo link_to(__('Download'), public_path($job->downloadPath), ['class' => 'ah-jobs__download']); ?>
                 (<?php echo hr_filesize(filesize($job->downloadPath)); ?>)
               </p>
+            <?php } elseif (QubitTerm::JOB_STATUS_COMPLETED_ID == $job->statusId && false !== stripos((string) $job->name, 'Export')) { ?>
+              <p class="mb-2 text-muted"><?php echo __('No se encontraron descripciones con las opciones elegidas; no hay archivo para descargar.'); ?></p>
             <?php } ?>
             <?php echo link_to(__('Full report'), ['module' => 'jobs', 'action' => 'report', 'id' => $job->id], ['class' => 'ah-jobs__link']); ?>
           </td>
