@@ -17,7 +17,7 @@ class ClipboardExportCheckAction extends sfAction
         $baseUrl = rtrim($request->getUriPrefix(), '/');
 
         foreach ($tokens as $token) {
-            if (!ctype_xdigit($token) || 32 != strlen($token)) {
+            if ($this->context->user->isAuthenticated() || !ctype_xdigit($token) || 32 != strlen($token)) {
                 $missingTokens[] = $token;
 
                 continue;
@@ -31,19 +31,24 @@ class ClipboardExportCheckAction extends sfAction
                 continue;
             }
 
+            $statusLabels = [
+                QubitTerm::JOB_STATUS_COMPLETED_ID => 'completado',
+                QubitTerm::JOB_STATUS_IN_PROGRESS_ID => 'en proceso',
+                QubitTerm::JOB_STATUS_ERROR_ID => 'con error',
+            ];
             $message = $this->context->i18n->__(
-                '%1% (started: %2%, status: %3%).',
+                '%1% (iniciado: %2%, estado: %3%).',
                 [
                     '%1%' => (string) $job,
                     '%2%' => $job->getCreationDateString(),
-                    '%3%' => $job->getStatusString(),
+                    '%3%' => $statusLabels[$job->statusId] ?? 'desconocido',
                 ]
             );
 
-            if (isset($job->downloadPath) && QubitTerm::JOB_STATUS_COMPLETED_ID == $job->statusId) {
+            if (isset($job->downloadPath) && QubitTerm::JOB_STATUS_COMPLETED_ID == $job->statusId && is_file($job->downloadPath)) {
                 $downloadUrl = $baseUrl.'/'.ltrim($job->downloadPath, '/');
                 $message .= $this->context->i18n->__(
-                    ' %1%Download%2% (%3%)',
+                    ' %1%Descargar%2% (%3%)',
                     [
                         '%1%' => sprintf('<a href="%s">', htmlspecialchars($downloadUrl, ENT_QUOTES, 'UTF-8')),
                         '%2%' => '</a>',
@@ -52,9 +57,9 @@ class ClipboardExportCheckAction extends sfAction
                 );
             } else {
                 $message .= ' '.$this->context->i18n->__(
-                    '%1%Refresh the page%2% for progress updates.',
+                    '%1%Actualice la página%2% para ver el avance.',
                     [
-                        '%1%' => '<a data-action="refresh" href="#"">',
+                        '%1%' => '<a data-action="refresh" href="#">',
                         '%2%' => '</a>',
                     ]
                 );
