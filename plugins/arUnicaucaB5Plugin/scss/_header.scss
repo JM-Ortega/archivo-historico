@@ -223,6 +223,18 @@
   }
 }
 
+@media (max-width: 1199.98px) {
+  .ah-site-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-right: 1rem;
+  }
+
+  .ah-site-recognition {
+    display: none;
+  }
+}
+
 @media (max-width: 991.98px) {
   .ah-site-header-inner {
     flex-wrap: wrap;
