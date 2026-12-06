@@ -5,7 +5,7 @@ Alcance: convierte lo que escribió el catalogador ("27 de Marzo - 5 de Diciembr
 `eventDates`; esto solo alimenta la búsqueda por rango de AtoM.
 
 Contrato: `parse(text)` devuelve `(inicio, fin, problema)`. Si no se puede resolver sin adivinar (falta el año, día
-imposible), devuelve `("", "", <motivo>)`; nunca inventa un año. Con solo mes se usa el mes completo y con solo año,
+imposible, año fuera de 1500–1950), devuelve `("", "", <motivo>)`; nunca inventa un año. Con solo mes se usa el mes completo y con solo año,
 el año completo.
 """
 import calendar
@@ -16,6 +16,9 @@ _MONTHS = {
     "septiembre": 9, "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
 }
 _TOKEN = re.compile(r"\d{4}|\d{1,2}|[a-záéíóúñ]+")
+# Años posibles en el fondo. Un año fuera de este rango es una errata («25 de m7519ayo de 1821», ficha 1169): no se
+# convierte, como un día imposible, y queda en los hallazgos para revisar.
+YEAR_MIN, YEAR_MAX = 1500, 1950
 
 
 def _mentions(text):
@@ -72,6 +75,8 @@ def parse(text):
         return "", "", "sin_fecha_reconocible"
     if any(item["y"] is None for item in mentions):
         return "", "", "falta_el_ano"
+    if any(not YEAR_MIN <= item["y"] <= YEAR_MAX for item in mentions):
+        return "", "", "ano_fuera_de_rango"
     try:
         spans = [_bounds(item) for item in mentions]
     except ValueError as error:

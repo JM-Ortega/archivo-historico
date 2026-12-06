@@ -38,7 +38,7 @@ Las herramientas exclusivas de migración (parsers, validadores, etc.) viven aqu
 
 Pipeline: catálogo corregido por el Archivo (`.docx`) → `parser` → canónico → `checks` → `adapter AtoM` → CSV →
 tareas **nativas** de AtoM (`csv:check-import`, `csv:import`). No se modifica `upstream/atom`; los términos que la carga
-necesita (niveles «Sección» y «Asunto», eventos «Remitente» y «Destinatario») los declara el reconcile: «Sección», «Remitente» y «Destinatario» en `config/atom/reconcile-terms.php` (sin cambios) y «Asunto» en la copia `config/atom/reconcile-terms-v2-asunto.php`, que se ejecuta ANTES de importar (`php symfony tools:run …`) para que el término nazca con su `code` y la importación no cree uno suelto.
+necesita (nivel «Sección», eventos «Remitente» y «Destinatario») los declara el reconcile: «Sección», «Remitente» y «Destinatario» en `config/atom/reconcile-terms.php`. El último nivel, «Unidad documental simple», es nativo de AtoM.
 
 ```bash
 # 1. Generar y verificar (Python 3 de la imagen `atom`; sin dependencias nuevas en el host)
@@ -62,7 +62,7 @@ Deshacer una carga en DEV: `php symfony tools:delete-description -B <slug del fo
 
 Contrato de la carga (derivado del comportamiento verificado de AtoM 2.10 con `culture=es`):
 
-- Niveles y estado en español exacto (`Fondo`, `Serie`, `Subserie`, `Sección`, `Asunto`, `Publicado`; orden dado por la directora); con otro
+- Niveles y estado en español exacto (`Fondo`, `Serie`, `Subserie`, `Sección`, `Unidad documental simple`, `Publicado`; orden dado por la directora); con otro
   nombre AtoM crea términos duplicados y deja la descripción en Borrador.
 - Título = signatura completa. `identifier` conserva la signatura; si la normalización la cambió, la original va en
   `alternativeIdentifiers`.
@@ -92,6 +92,6 @@ dentro de contenedores.
 `Informe_anomalias_Independencia.docx` de `Documentos Rhizome Proyecto 1/Documentación/` (6-nov-2026). Las copias anteriores
 con el mismo nombre se renombraron `…_ANTIGUO-v1-<fecha>`. `verificacion.md` registra la huella SHA-256 de cada entrada.
 
-**Carga y rollback en un paso:** `migration/load-independencia.sh load` (reconcile v2 → comprueba los cuatro términos → `csv:check-import` →
+**Carga y rollback en un paso:** `migration/load-independencia.sh load` (reconcile de términos → comprueba los tres términos → `csv:check-import` →
 `csv:import` → `search:populate`, con parada al primer error) y `migration/load-independencia.sh rollback` (borra el fondo por slug solo si
 tiene los descendientes esperados; usa `memory_limit=-1`).
