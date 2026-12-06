@@ -29,7 +29,11 @@
  *     (OCULTO-051) y mapa nivel → perfil de presentación (arUnicaucaCatalogingLevels);
  *   - si el POST no es válido, los selects conservan lo enviado (arUnicaucaCatalogingResubmit);
  *   - en un alta, cascada "Pertenece a" (Fondo → Sección → Serie → Subserie) que fija el `parent` nativo, validado con
- *     arUnicaucaCatalogingContext::chosenParent() y con la regla de niveles parentForLevel() (processForm).
+ *     arUnicaucaCatalogingContext::chosenParent() y con la regla de niveles parentForLevel() (processForm);
+ *   - sin el campo `creators` (Productor, OCULTO-047): la plantilla no lo pinta y upstream, al recibirlo vacío, borraba
+ *     los productores ya asociados;
+ *   - reglas comunes antes de guardar (arUnicaucaCatalogingRules): fechas Desde/Hasta, textos que no caben o sin caracteres
+ *     visibles, y las filas de «Agregar nuevos niveles inferiores» (updateChildLevels).
  *
  * @author     Peter Van Garderen <peter@artefactual.com>
  * @author     Jesús García Crespo <correo@sevein.com>
@@ -44,7 +48,7 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
         'appraisal',
         'archivalHistory',
         'arrangement',
-        'creators',
+        // arUnicaucaB5Plugin (OCULTO-047): sin 'creators'. Un campo que no se pinta no puede procesarse al guardar.
         'descriptionDetail',
         'descriptionIdentifier',
         'extentAndMedium',
@@ -111,6 +115,13 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
 
         $this->isad = new sfIsadPlugin($this->resource);
 
+        // arUnicaucaB5Plugin: reglas que no son de un solo campo; si fallan no se guarda nada.
+        if ($this->request->isMethod('post')) {
+            $this->form->getValidatorSchema()->setPostValidator(new sfValidatorCallback([
+                'callback' => [$this, 'validateCatalogingRules'],
+            ]));
+        }
+
         // arUnicaucaB5Plugin: cascada Fondo → Sección → Serie → Subserie para elegir dónde queda la descripción nueva.
         // Sin propiedad declarada a propósito: así `parentCascade` llega a la plantilla (variable de la action, como
         // levelProfiles). Null en edición, en duplicado o si no hay descripciones con esos niveles.
@@ -151,23 +162,6 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
     protected function addField($name)
     {
         switch ($name) {
-            case 'creators':
-                $criteria = new Criteria();
-                $criteria->add(QubitEvent::OBJECT_ID, $this->resource->id);
-                $criteria->add(QubitEvent::ACTOR_ID, null, Criteria::ISNOTNULL);
-                $criteria->add(QubitEvent::TYPE_ID, QubitTerm::CREATION_ID);
-
-                $value = $choices = [];
-                foreach ($this->events = QubitEvent::get($criteria) as $item) {
-                    $choices[$value[] = $this->context->routing->generate(null, [$item->actor, 'module' => 'actor'])] = $item->actor;
-                }
-
-                $this->form->setDefault('creators', $value);
-                $this->form->setValidator('creators', new sfValidatorPass());
-                $this->form->setWidget('creators', new sfWidgetFormSelect(['choices' => $choices, 'multiple' => true]));
-
-                break;
-
             case 'appraisal':
                 $this->form->setDefault('appraisal', $this->resource['appraisal']);
                 $this->form->setValidator('appraisal', new sfValidatorString());
@@ -350,30 +344,105 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
             return $value;
         }
 
-        $unitLevelIds = [];
-        foreach (QubitTerm::getLevelsOfDescription() as $term) {
-            if (arUnicaucaCatalogingLevels::PROFILE_UNIT === arUnicaucaCatalogingLevels::profile($term)) {
-                $unitLevelIds[] = (int) $term->id;
-            }
-        }
-
-        if ([] === $unitLevelIds) {
-            return $value;
-        }
-
-        $placeholders = implode(',', array_fill(0, count($unitLevelIds), '?'));
-        $parameters = array_merge([$identifier], $unitLevelIds, [(int) $this->resource->id]);
-        $count = QubitPdo::fetchColumn(
-            "SELECT COUNT(*) FROM information_object
-             WHERE identifier = ? AND level_of_description_id IN ({$placeholders}) AND id <> ?",
-            $parameters
-        );
-
-        if (0 < (int) $count) {
+        if (arUnicaucaCatalogingRules::isSignatureTaken($identifier, (int) $this->resource->id)) {
             throw new sfValidatorError($validator, 'invalid', ['value' => $value]);
         }
 
         return $value;
+    }
+
+    /**
+     * Validación del conjunto del POST (arUnicaucaCatalogingRules). Los errores de un campo se muestran junto a él y los de las
+     * tablas (fechas, niveles inferiores), arriba del formulario.
+     */
+    public function validateCatalogingRules(sfValidatorBase $validator, $values)
+    {
+        $post = $this->request->getPostParameters();
+        $profile = $this->submittedProfile();
+        $errors = arUnicaucaCatalogingRules::textErrors($post, arUnicaucaCatalogingLevels::PROFILE_UNIT === $profile);
+        $global = $errors['global'];
+
+        $number = 0;
+        foreach ($this->postedDateRows() as $row) {
+            ++$number;
+            $stored = [];
+            $event = isset($row['id']) && is_string($row['id']) ? arUnicaucaCatalogingResubmit::resource($row['id']) : null;
+            // Solo un evento de esta descripción cuenta como «ya estaba así»; uno ajeno se valida como cualquier fecha nueva.
+            if ($event instanceof QubitEvent && $event->objectId == $this->resource->id) {
+                $stored = ['startDate' => Qubit::renderDate($event->startDate), 'endDate' => Qubit::renderDate($event->endDate)];
+            }
+            foreach (arUnicaucaCatalogingRules::dateRowErrors($row, $stored) as $message) {
+                $global[] = "Fechas, fila {$number}: {$message}";
+            }
+            if (isset($row['date']) && is_string($row['date']) && arUnicaucaCatalogingRules::isTooLong($row['date'])) {
+                $global[] = "Fechas, fila {$number}: la fecha o período registrado admite como máximo ".arUnicaucaCatalogingRules::SHORT_MAX.' caracteres.';
+            }
+        }
+
+        if (isset($post['updateChildLevels']) && is_array($post['updateChildLevels'])) {
+            $posted = $post['levelOfDescription'] ?? null;
+            $level = is_string($posted) && '' === trim($posted) ? null : $this->getSubmittedLevel();
+            $global = array_merge($global, arUnicaucaCatalogingRules::childRowErrors(
+                $post['updateChildLevels'],
+                $level instanceof QubitTerm ? $level : null,
+                isset($post['identifier']) && is_string($post['identifier']) ? trim($post['identifier']) : '',
+                (int) $this->resource->id
+            ));
+        }
+
+        $list = [];
+        foreach ($errors['fields'] as $name => $message) {
+            $list[$name] = $this->ruleError($message);
+        }
+        foreach ($global as $message) {
+            $list[] = $this->ruleError($message);
+        }
+        if ([] !== $list) {
+            $schema = new sfValidatorErrorSchema($validator);
+            foreach ($list as $name => $error) {
+                $schema->addError($error, is_int($name) ? null : $name);
+            }
+
+            throw $schema;
+        }
+
+        return $values;
+    }
+
+    private function ruleError(string $message): sfValidatorError
+    {
+        // El mensaje puede incluir lo escrito por el catalogador: se pasa como argumento para no tocar la plantilla del mensaje.
+        return new sfValidatorError(new sfValidatorPass([], ['invalid' => '%reason%']), 'invalid', ['reason' => $message]);
+    }
+
+    // Filas de fecha enviadas (editEvents, o editEvent si no corrió el JavaScript).
+    private function postedDateRows(): array
+    {
+        $post = $this->request->getPostParameters();
+        $rows = $post['editEvents'] ?? (isset($post['editEvent']) ? [$post['editEvent']] : []);
+
+        return is_array($rows) ? array_filter($rows, 'is_array') : [];
+    }
+
+    // Los extremos con espacios se validan recortados, así que se guardan recortados.
+    private function trimPostedDates(): void
+    {
+        foreach (['editEvents', 'editEvent'] as $name) {
+            $value = $this->request->getParameter($name);
+            if (!is_array($value)) {
+                continue;
+            }
+            $rows = 'editEvent' === $name ? [$value] : $value;
+            foreach ($rows as &$row) {
+                foreach (['startDate', 'endDate'] as $field) {
+                    if (isset($row[$field]) && is_string($row[$field])) {
+                        $row[$field] = trim($row[$field]);
+                    }
+                }
+            }
+            unset($row);
+            $this->request->setParameter($name, 'editEvent' === $name ? $rows[0] : $rows);
+        }
     }
 
     protected function getSubmittedLevel()
@@ -409,45 +478,15 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
 
                 return parent::processField($field);
 
-            case 'creators':
-                $value = $filtered = [];
-                foreach ($this->form->getValue('creators') as $item) {
-                    $params = $this->context->routing->parse(Qubit::pathInfo($item));
-                    $resource = $params['_sf_route']->resource;
-                    $value[$resource->id] = $filtered[$resource->id] = $resource;
-                }
-
-                foreach ($this->events as $item) {
-                    if (isset($value[$item->actor->id])) {
-                        unset($filtered[$item->actor->id]);
-                    } elseif (!isset($this->request->sourceId)) {
-                        // Will be indexed when description is saved
-                        $item->indexOnSave = false;
-
-                        // Only delete event if it has no associated date and start/end date
-                        if (null === $item->date && null === $item->startDate && null === $item->endDate) {
-                            $item->delete();
-                        } else {
-                            // Handle specially as data wasn't created using ISAD template
-                            $item->actor = null;
-                            $item->save();
-                        }
-                    }
-                }
-
-                foreach ($filtered as $item) {
-                    $event = new QubitEvent();
-                    $event->actor = $item;
-                    $event->typeId = QubitTerm::CREATION_ID;
-
-                    $this->resource->eventsRelatedByobjectId[] = $event;
-                }
-
-                break;
-
             case 'languageNotes':
                 $this->isad['languageNotes'] = $this->form->getValue('languageNotes');
 
+                break;
+
+            // arUnicaucaB5Plugin (OCULTO-052): el archivo solo cataloga con ISAD(G). Cambiar el estándar desde el formulario
+            // llevaba la edición al formulario de otro estándar, sin estas validaciones; el valor enviado se ignora.
+            case 'displayStandard':
+            case 'displayStandardUpdateDescendants':
                 break;
 
             // arUnicaucaB5Plugin
@@ -490,6 +529,7 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
 
         $this->alternativeIdentifiersComponent->processForm();
 
+        $this->trimPostedDates(); // arUnicaucaB5Plugin
         $this->eventComponent->processForm();
 
         $this->publicationNotesComponent->processForm();
@@ -508,5 +548,69 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
         }
 
         return $result;
+    }
+
+    /**
+     * arUnicaucaB5Plugin: copia de InformationObjectEditAction::updateChildLevels (AtoM 2.10.2). Las filas llegan ya validadas
+     * (validateCatalogingRules). Diferencias: se ignoran los espacios de los extremos, en la unidad documental el título es la
+     * signatura (KAN-158) y las fechas Desde/Hasta se guardan aunque no haya fecha textual.
+     */
+    protected function updateChildLevels()
+    {
+        $updateChildLevels = $this->request->updateChildLevels;
+        if (!is_array($updateChildLevels) || 0 == count($updateChildLevels)) {
+            return;
+        }
+
+        // OCULTO-052: el estándar enviado se ignora; las descripciones nuevas heredan el de la que se guarda.
+        if (isset($this->resource->id, $this->resource->displayStandardId)) {
+            $displayStandardId = $this->resource->displayStandardId;
+        }
+
+        // Use app. default pub. status for the children if the user can publish
+        $childrenPublicationStatusId = $this->publicationStatusId;
+        if (QubitAcl::check($this->resource, 'publish')) {
+            $childrenPublicationStatusId = sfConfig::get('app_defaultPubStatus', QubitTerm::PUBLICATION_STATUS_DRAFT_ID);
+        }
+
+        foreach ($updateChildLevels as $item) {
+            if (!is_array($item) || !arUnicaucaCatalogingRules::isChildRowUsed($item)) {
+                continue;
+            }
+            $value = static fn (string $field): string => isset($item[$field]) && is_string($item[$field]) ? trim($item[$field]) : '';
+
+            $childLevel = new QubitInformationObject();
+            $childLevel->identifier = '' === $value('identifier') ? null : $value('identifier');
+            $childLevel->title = $value('title');
+            $childLevel->setPublicationStatus($childrenPublicationStatusId);
+
+            $level = '' === $value('levelOfDescription') ? null : QubitTerm::getById($value('levelOfDescription'));
+            if (null !== $level) {
+                $childLevel->levelOfDescriptionId = $level->id;
+                if (arUnicaucaCatalogingLevels::PROFILE_UNIT === arUnicaucaCatalogingLevels::profile($level)) {
+                    $childLevel->title = $value('identifier');
+                }
+            }
+
+            if (!empty($displayStandardId)) {
+                $childLevel->displayStandardId = $displayStandardId;
+            }
+
+            if ('' !== $value('date').$value('startDate').$value('endDate')) {
+                $creationEvent = new QubitEvent();
+                $creationEvent->typeId = QubitTerm::CREATION_ID;
+                $creationEvent->date = '' === $value('date') ? null : $value('date');
+                foreach (['startDate', 'endDate'] as $field) {
+                    if ('' !== $date = $value($field)) {
+                        // Formas compactas AAAAMMDD y AAAAMM, como las convierte AtoM en las fechas de la ficha.
+                        $creationEvent->{$field} = preg_match('/^(\d{4})(\d{2})(\d{2})?\z/', $date, $m) ? implode('-', array_slice($m, 1)) : $date;
+                    }
+                }
+
+                $childLevel->eventsRelatedByobjectId[] = $creationEvent;
+            }
+
+            $this->resource->informationObjectsRelatedByparentId[] = $childLevel;
+        }
     }
 }

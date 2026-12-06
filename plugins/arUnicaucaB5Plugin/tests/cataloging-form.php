@@ -154,6 +154,15 @@
     $url = static fn (QubitObject $o) => '/index.php/'.$o->slug;
     $editPath = static fn (int $id) => '/index.php/'.$one('SELECT slug FROM slug WHERE object_id = ?', [$id]).'/edit';
 
+    $addProducer = static function (int $io, QubitActor $actor): void {
+        $producer = new QubitEvent();
+        $producer->objectId = $io;
+        $producer->typeId = QubitTerm::CREATION_ID;
+        $producer->actorId = $actor->id;
+        $producer->indexOnSave = false;
+        $producer->save();
+    };
+
     // --- observación ----------------------------------------------------------------------------------------------------
     $roleTypeId = static fn (string $code) => (int) $one(
         'SELECT id FROM term WHERE taxonomy_id = ? AND code = ? COLLATE utf8mb4_bin',
@@ -276,8 +285,8 @@
             'SELECT t.id FROM term t JOIN term_i18n i ON i.id = t.id AND i.culture = ? WHERE t.taxonomy_id = ? AND i.name = ?',
             ['en', QubitTaxonomy::LEVEL_OF_DESCRIPTION_ID, $en]
         ))->slug;
-        $archiveSlugs = [$levelSlug('Fonds'), QubitTerm::getById($seccionId)->slug, $levelSlug('Series'), $levelSlug('Subseries'), $levelSlug('File'), $levelSlug('Item')];
-        $check('Nivel: el selector ofrece Fondo, Sección, Serie, Subserie, Unidad documental compuesta y simple, en ese orden (OCULTO-051)', $archiveSlugs, $levelValues);
+        $archiveSlugs = [$levelSlug('Fonds'), QubitTerm::getById($seccionId)->slug, $levelSlug('Series'), $levelSlug('Subseries'), $levelSlug('Item'), $levelSlug('File')];
+        $check('Nivel: el selector ofrece Fondo, Sección, Serie, Subserie, Unidad documental simple y compuesta, en ese orden (OCULTO-051)', $archiveSlugs, $levelValues);
         $check('Nivel: sin grupos de opciones', 0, $xp->query("//select[@name='levelOfDescription']/optgroup")->length);
         $check('Niveles inferiores: la columna Nivel ofrece los mismos seis niveles', 6, $xp->query("//select[@name='updateChildLevels[0][levelOfDescription]']/option[@value!='']")->length);
         $check('Nivel: sin valor por defecto en el alta', 0, $xp->query("//select[@name='levelOfDescription']//option[@selected]")->length);
@@ -361,11 +370,12 @@
         $custody->actorId = $a[8]->id;
         $custody->indexOnSave = false;
         $custody->save();
+        // OCULTO-047: el formulario no ofrece Productor; el que ya tenga la ficha se siembra con el modelo.
+        $addProducer($io, $a[8]);
         $edit = $request($editPath($io));
         $form = $serialize($edit['body']);
         $check('el formulario de edición carga los Remitentes', [$url($a[1]), $url($a[2])], $get($form, 'remitentes[]'));
         $check('el formulario de edición carga los Destinatarios', [$url($a[3]), $url($a[4])], $get($form, 'destinatarios[]'));
-        $form = $set($form, 'creators[]', [$url($a[8])]);
         $r = $save($editPath($io), $form);
         $check('guardar sin cambios de rol', 302, $r['code']);
         $before = $snapshot($io, ['scope_and_content']);
@@ -419,7 +429,6 @@
         $form = $set($form, 'physicalCharacteristics', ['Papel con manchas.']);
         $form = $set($form, 'languageNotes', ['Escritura procesal.']);
         $form = $set($form, 'language[]', ['es', 'la']);
-        $form = $set($form, 'creators[]', [$url($a[2])]);
         $form = $set($form, 'subjectAccessPoints[]', [$url($s1)]);
         $form = $set($form, 'descriptionIdentifier', ["DI-{$run}"]);
         $form = $set($form, 'isadPublicationNotes[0][content]', ['Nota de publicación.']);
@@ -433,6 +442,7 @@
         $check('alta con campos adicionales', [302, true], [$r['code'], null !== $r['id']]);
         $io2 = (int) $r['id'];
         $created['io'][] = $io2;
+        $addProducer($io2, $a[2]); // OCULTO-047: productor preexistente, que la edición debe conservar
         $check('fecha de Acumulación con inicio normalizado', [QubitTerm::ACCUMULATION_ID, '1820-00-00'], array_map(
             static fn ($v) => is_numeric($v) && (string) (int) $v === (string) $v ? (int) $v : $v,
             array_values($q('SELECT type_id, start_date FROM event WHERE object_id = ? AND type_id = ?', [$io2, QubitTerm::ACCUMULATION_ID])[0] ?? [])
@@ -659,14 +669,17 @@
         $form = $set($form, 'title', ["Título sin guardar {$run}"]);
         $form = $set($form, 'archivalHistory', ['Historia sin guardar.']);
         $form = $set($form, 'subjectAccessPoints[]', [$url($s1)]);
-        $form = $set($form, 'creators[]', [$url($a[2])]);
         $form = $set($form, 'isadPublicationNotes[0][content]', ['Nota de publicación sin guardar.']);
         $form = $set($form, 'isadArchivistsNotes[0][content]', ['Nota del archivero sin guardar.']);
         $form = $set($form, 'alternativeIdentifiers[0][label]', ['Signatura antigua']);
         $form = $set($form, 'alternativeIdentifiers[0][identifier]', ['C II 24']);
         $form = $set($form, 'updateChildLevels[0][identifier]', ["HIJO-{$run}"]);
         $form = $set($form, 'updateChildLevels[0][title]', ['Nivel inferior sin guardar']);
-        $form = $set($form, 'updateChildLevels[0][levelOfDescription]', [(string) QubitTerm::getById($seccionId)->id]);
+        // KAN-173 (H-06): el hijo respeta la jerarquía; dentro de una Sección cabe una Serie, no otra Sección.
+        $form = $set($form, 'updateChildLevels[0][levelOfDescription]', [(string) $one(
+            'SELECT t.id FROM term t JOIN term_i18n i ON i.id = t.id AND i.culture = ? WHERE t.taxonomy_id = ? AND i.name = ?',
+            ['en', QubitTaxonomy::LEVEL_OF_DESCRIPTION_ID, 'Series']
+        )]);
         $r = $save('/index.php/informationobject/add', $form);
         $check('alta con error: vuelve el formulario con el error', [200, true], [$r['code'], false !== strpos($r['body'], 'remitentes-errors')]);
         $check('alta con error: no se creó nada', $count, (int) $one('SELECT COUNT(*) FROM information_object'));
@@ -871,7 +884,7 @@
 
             return [(new DOMXPath($d))->query($query), $d];
         };
-        $controls = ['identifier', 'title', 'creators[]', 'remitentes[]', 'destinatarios[]', 'placeAccessPoints[]', 'scopeAndContent',
+        $controls = ['identifier', 'title', 'remitentes[]', 'destinatarios[]', 'placeAccessPoints[]', 'scopeAndContent',
             'extentAndMedium', 'levelOfDescription', 'editEvents[0][date]', 'isadNotes[0][content]', 'accessConditions', 'nameAccessPoints[]'];
         $controlCount = static function (string $html, string $name) use ($nodes): int {
             [$found] = $nodes($html, "//form[@id='editForm']//*[(self::input or self::select or self::textarea) and @name='{$name}']");
@@ -894,7 +907,8 @@
         $check('alta: la selección de nivel no es `required` (se puede guardar sin nivel)', 0, $nodes($fresh, "//select[@name='levelOfDescription' and @required]")[0]->length);
         $check('alta: cada control lógico aparece una sola vez en el form', array_fill_keys($controls, 1), array_combine($controls, array_map(static fn ($c) => $controlCount($fresh, $c), $controls)));
         $check('alta: ningún control de datos deshabilitado', 0, $nodes($fresh, "//form[@id='editForm']//*[(self::input or self::select or self::textarea) and @disabled]")[0]->length);
-        $check('alta: los campos secundarios siguen en el documento (no se omiten)', 6, $nodes($fresh, "//*[@data-ah-field]")[0]->length);
+        $check('alta: Productor no se ofrece (OCULTO-047)', 0, $controlCount($fresh, 'creators[]'));
+        $check('alta: los campos secundarios siguen en el documento (no se omiten)', 5, $nodes($fresh, "//*[@data-ah-field]")[0]->length);
 
         // Mapa nivel → perfil: por identidad del término, no por id numérico.
         $map = json_decode((string) $attr($fresh, 'data-ah-level-profiles'), true);
@@ -924,8 +938,8 @@
         $check('edición: Remitente/Destinatario/Lugar con datos quedan marcados para seguir visibles; Título vacío no', [true, true, true, false], [
             $switch($page, 'remitentes')['keep'], $switch($page, 'destinatarios')['keep'], $switch($page, 'placeAccessPoints')['keep'], $switch($page, 'title')['keep'],
         ]);
-        $check('edición: Título y Productor son prioritarios en agrupación; Identificador y roles, en unidad', ['agrupacion', 'agrupacion', 'unidad', 'unidad'], [
-            $switch($page, 'title')['primary'], $switch($page, 'creators')['primary'], $switch($page, 'identifier')['primary'], $switch($page, 'remitentes')['primary'],
+        $check('edición: Título es prioritario en agrupación; Identificador y roles, en unidad; sin Productor', ['agrupacion', null, 'unidad', 'unidad'], [
+            $switch($page, 'title')['primary'], $switch($page, 'creators')['primary'] ?? null, $switch($page, 'identifier')['primary'], $switch($page, 'remitentes')['primary'],
         ]);
         $check('edición: la ruta termina en la descripción editada, con su Signatura como texto seguro (título vacío)', true, 1 === preg_match('/<li aria-current="location">\[5640 \(Ind\. C II -24 mn\)\]/', $page));
         $check('edición: cada control lógico aparece una sola vez', array_fill_keys($controls, 1), array_combine($controls, array_map(static fn ($c) => $controlCount($page, $c), $controls)));
@@ -938,6 +952,14 @@
         ];
         $dataBefore = $originalData();
         $fileUrl = $levelUrl($levelId('File'));
+        // La signatura es única entre unidades documentales: mientras $unit la tenga, la Sección no puede pasar a unidad.
+        $r = $save($editPath($io), $set($serialize($request($editPath($io))['body']), 'levelOfDescription', [$fileUrl]));
+        $check('cambio de nivel a unidad con la signatura de otra unidad: se rechaza sin guardar', [200, true, []], [
+            $r['code'], false !== strpos($r['body'], 'Esta signatura ya está asignada a otra unidad documental.'), $diff($before, $snapshot($io)),
+        ]);
+        $other = QubitInformationObject::getById($unit);
+        $other->identifier = "OTRA-{$run}";
+        $other->save();
         foreach ([[$fileUrl, $levelId('File')], ['', null], [$levelUrl($seccionId), $seccionId]] as [$value, $expectedLevel]) {
             $ioColumns = static function () use ($q, $io): array {
                 $row = $q('SELECT * FROM information_object WHERE id = ?', [$io])[0];
@@ -946,13 +968,19 @@
                 return $row;
             };
             $columnsBefore = $ioColumns();
+            $untitled = $snapshot($io, ['title']); // estado previo a este cambio
             $pairs = $serialize($request($editPath($io))['body']);
             $payloadBefore = $pairs;
             $pairs = $set($pairs, 'levelOfDescription', [$value]);
             $r = $save($editPath($io), $pairs);
             $check('cambio de nivel a '.('' === $value ? '"sin nivel"' : basename($value)).': se guarda', 302, $r['code']);
             $check('cambio de nivel: el nivel guardado es el elegido', $expectedLevel, ($l = $one('SELECT level_of_description_id FROM information_object WHERE id = ?', [$io])) ? (int) $l : null);
-            $check('cambio de nivel: sólo cambia information_object (nivel); fechas, roles, notas, lugares y demás intactos', ['information_object'], array_values($diff($before, $snapshot($io))));
+            // KAN-158: al pasar a unidad documental el título toma la signatura; nada más de i18n cambia.
+            $check('cambio de nivel: sólo cambia information_object (nivel); fechas, roles, notas, lugares y demás intactos', ['information_object'], array_values($diff($untitled, $snapshot($io, ['title']))));
+            if ($fileUrl === $value) {
+                $check('cambio a unidad documental: el título es la signatura (KAN-158)', $signatura, $i18n($io, 'title'));
+                $payloadBefore = array_map(static fn ($p) => 'title' === $p[0] ? ['title', $signatura] : $p, $payloadBefore);
+            }
             $check('cambio de nivel: en information_object ninguna columna distinta del nivel cambió (padre, identificador, estándar, repositorio, estados...)', $columnsBefore, $ioColumns());
             // serialNumber y el token CSRF cambian en cada carga/guardado: no forman parte del contenido.
             $content = static fn (array $p) => array_values(array_filter($p, static fn ($x) => !in_array($x[0], ['serialNumber', '_csrf_token'], true)));

@@ -28,6 +28,7 @@ Una fila por cambio, en orden de identificador.
 | OCULTO-049 | 12/11/2026 | Campo «Idiomas permitidos para la traducción» al crear y editar usuarios | `plugins/arUnicaucaB5Plugin/modules/user/templates/editSuccess.mod_standard.php` | Oculto |
 | OCULTO-050 | 12/11/2026 | Texto sobre configuraciones individuales de permisos en la nota de «Control de acceso» | `plugins/arUnicaucaB5Plugin/modules/user/templates/editSuccess.mod_standard.php` | Oculto |
 | OCULTO-051 | 13/11/2026 | Niveles de descripción distintos de Fondo, Sección, Serie, Subserie y Unidad documental compuesta y simple en el campo «Nivel de descripción» de la ficha de catalogación | `plugins/arUnicaucaB5Plugin/modules/sfIsadPlugin/actions/editAction.class.php` y `plugins/arUnicaucaB5Plugin/lib/arUnicaucaCatalogingLevels.class.php` | Oculto |
+| OCULTO-052 | 06/12/2026 | Campo «Estándar a mostrar» y casilla «Hacerlo el predeterminado de los hijos» del Área de administración de la ficha de catalogación | `plugins/arUnicaucaB5Plugin/modules/informationobject/templates/_adminInfo.php` y `plugins/arUnicaucaB5Plugin/modules/sfIsadPlugin/actions/editAction.class.php` | Oculto |
 
 
 ## Fichas de detalle
@@ -265,7 +266,7 @@ Se conserva **Proceso** (`jobs`, `jobs/browse`): muestra el avance de las import
 | Elemento y dónde se veía | Campo **Productor**, que permitía buscar o crear una persona u organización en los registros de autoridad durante la catalogación. |
 | Ruta o ubicación | `plugins/arUnicaucaB5Plugin/modules/sfIsadPlugin/templates/editSuccess.php` |
 | Para qué servía | Asociaba el productor de una descripción archivística con un registro de autoridad existente o nuevo. |
-| Motivo | El archivo no administra registros de autoridad desde la catalogación. Se oculta el control y sus ayudas de creación sin eliminar los datos históricos ya asociados. |
+| Motivo | El archivo no administra registros de autoridad desde la catalogación. Se oculta el control y sus ayudas de creación sin eliminar los datos históricos ya asociados. El campo tampoco se procesa al guardar (`creators` ya no figura en `sfIsadPlugin/actions/editAction.class.php`): AtoM trata un campo ausente como vacío y borraba los productores existentes al editar (KAN-173, H-01). Cómo restaurar: volver a añadir `creators` a `$NAMES`, a su `addField` y `processField` (copiar de `plugins/sfIsadPlugin/modules/sfIsadPlugin/actions/editAction.class.php` de AtoM) y renderizar el campo. |
 
 ### OCULTO-048 - Sección «Permisos», historial de edición y botón «Eliminar» en los detalles del usuario
 
@@ -311,3 +312,13 @@ Se conserva **Proceso** (`jobs`, `jobs/browse`): muestra el avance de las import
 | Para qué servía | Elegir cualquier nivel de la taxonomía de AtoM para la descripción que se crea o se edita. |
 | Motivo | El archivo solo maneja Fondo, Sección, Serie, Subserie y Unidad documental compuesta y simple (estas dos también para documentos que no pertenecen a ningún fondo); el resto de niveles confunde y satura la lista. Si una ficha ya tiene otro nivel, ese nivel se sigue mostrando al editarla para no perderlo al guardar. Limitación: solo se ocultan las opciones; los términos siguen en la taxonomía y el servidor acepta cualquier nivel enviado. Cómo restaurar: en `editAction.class.php` volver a llamar a `group()` (bloque OCULTO-051) y en `_catalogingChildLevels.php` usar de nuevo `QubitTerm::getLevelsOfDescription()`. |
 
+### OCULTO-052 - «Estándar a mostrar» en el Área de administración de la ficha de catalogación
+
+| Campo | Detalle |
+| --- | --- |
+| Identificador | OCULTO-052 |
+| Tipo y método | Oculto (la plantilla del plugin omite el bloque; el servidor ignora el valor enviado) |
+| Elemento y dónde se veía | Select **Estándar a mostrar** (ISAD(G), Dublin Core, MODS, RAD, DACS) y casilla **Hacer de esta selección el nuevo valor predeterminado de los hijos existentes** en Agregar → Nueva descripción archivística y al editar, dentro de «Más campos» → Área de administración. Visible para administrador y catalogador. |
+| Ruta o ubicación | `plugins/arUnicaucaB5Plugin/modules/informationobject/templates/_adminInfo.php` (copia de la plantilla de AtoM sin ese bloque) y `plugins/arUnicaucaB5Plugin/modules/sfIsadPlugin/actions/editAction.class.php` (casos `displayStandard` y `displayStandardUpdateDescendants` de `processField` y `updateChildLevels`). |
+| Para qué servía | Cambiar el estándar descriptivo de una descripción; desde ese momento «Editar» abría el formulario del otro estándar (RAD, Dublin Core, MODS o DACS). |
+| Motivo | El archivo cataloga solo con ISAD(G) (KAN-173, hallazgo de la revisión final): el formulario de otro estándar no aplica las reglas de signatura, fechas, niveles ni textos. Una descripción que ya tuviera otro estándar lo conserva y se sigue editando con su formulario. Cómo restaurar: reponer en `_adminInfo.php` el bloque `col-md-6` original (render_field de `displayStandard` y `displayStandardUpdateDescendants`), quitar los casos de `editAction.class.php` y volver a añadir `displayStandard` a `$additionalFields` de `editSuccess.php`. |

@@ -58,7 +58,7 @@
         'findingAids', 'locationOfOriginals', 'locationOfCopies', 'relatedUnitsOfDescription', 'relatedMaterialDescriptions',
         'subjectAccessPoints', 'genreAccessPoints', 'nameAccessPoints', 'descriptionIdentifier',
         'institutionResponsibleIdentifier', 'rules', 'descriptionStatus', 'descriptionDetail', 'revisionHistory',
-        'languageOfDescription', 'scriptOfDescription', 'sources', 'displayStandard',
+        'languageOfDescription', 'scriptOfDescription', 'sources',
     ];
     $additionalOpen = false;
     $additionalFilled = 0;
@@ -234,7 +234,8 @@
       <?php /* OCULTO-047
         SERVÍA PARA: registrar el Productor mediante búsqueda o creación de un registro de autoridad.
         MOTIVO: el catálogo no administra registros de autoridad desde el formulario de descripción.
-        El campo creators no se renderiza aquí para impedir nuevas asociaciones desde la interfaz.
+        El campo creators no se renderiza aquí para impedir nuevas asociaciones desde la interfaz, y editAction.class.php
+        tampoco lo procesa (si lo hiciera, un campo ausente borraría los productores existentes al guardar: KAN-173).
       */ ?>
       <div class="row ah-row">
         <div class="col-md-7 ah-switch"<?php echo $switchAttrs('identifier', arUnicaucaCatalogingLevels::PROFILE_UNIT, $form->identifier); ?><?php echo $labelAttr($labels['identifier']); ?>>

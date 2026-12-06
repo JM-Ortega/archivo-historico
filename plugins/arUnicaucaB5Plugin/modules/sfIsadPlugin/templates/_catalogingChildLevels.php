@@ -4,6 +4,8 @@
  * de POST (updateChildLevels[i][...]). Única diferencia: si el formulario vuelve por un error de validación, las filas escritas
  * se reconstruyen desde lo enviado (arUnicaucaCatalogingResubmit) en lugar de volver vacías. El original lo comparten otros
  * estándares de descripción, por eso no se sobrescribe.
+ * Las filas no llevan la clase `date` (como las de _catalogingDates.php): date.js rellenaba Desde/Hasta a partir de la fecha
+ * textual, interpretando formatos ambiguos (p. ej. «12/03/1810»). Aquí solo se guarda la fecha tal como se escribe.
  */
 ?>
 <h3 class="fs-6 mb-2">
@@ -47,7 +49,7 @@
       ?>
       <?php foreach ($rows as $i => $row) { ?>
         <?php $e = static fn ($field) => htmlspecialchars($row[$field] ?? '', ENT_QUOTES, 'UTF-8'); ?>
-        <tr class="date">
+        <tr>
           <td>
             <input
               type="text"

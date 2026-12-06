@@ -30,6 +30,8 @@ require_once __DIR__.'/../lib/arUnicaucaTreeCounts.class.php'; // KAN-139
 require_once __DIR__.'/../lib/arUnicaucaPlacesBrowser.class.php';
 require_once __DIR__.'/../lib/arUnicaucaResultHighlight.class.php'; // KAN-138
 require_once __DIR__.'/../lib/arUnicaucaResultPath.class.php'; // KAN-138
+require_once __DIR__.'/../lib/arUnicaucaCatalogingRules.class.php'; // KAN-173
+require_once __DIR__.'/../lib/arUnicaucaCatalogingRoutesGuard.class.php'; // KAN-173
 
 class arUnicaucaB5PluginConfiguration extends arDominionB5PluginConfiguration
 {
@@ -63,5 +65,7 @@ class arUnicaucaB5PluginConfiguration extends arDominionB5PluginConfiguration
         // OCULTO-008 y OCULTO-014: bloquea con 404 las páginas de registros de autoridad e instituciones archivísticas
         // (arUnicaucaAuthorityRecordsGuard). Sin esta línea el bloqueo no se activa.
         $this->dispatcher->connect('controller.change_action', ['arUnicaucaAuthorityRecordsGuard', 'listen']);
+        // KAN-173: rutas que creaban o editaban descripciones sin las reglas de catalogación (arUnicaucaCatalogingRoutesGuard).
+        $this->dispatcher->connect('controller.change_action', ['arUnicaucaCatalogingRoutesGuard', 'listen']);
     }
 }
