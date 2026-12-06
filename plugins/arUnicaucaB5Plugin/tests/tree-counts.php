@@ -12,7 +12,7 @@ $check = function (string $name, $got, $want) use (&$fails) {
 $T = 'arUnicaucaTreeCounts';
 
 foreach (['Fondo' => 'Fondos', 'Serie' => 'Series', 'Subserie' => 'Subseries', 'Sección' => 'Secciones', 'Asunto' => 'Asuntos',
-    'Colección' => 'Colecciones', 'Expediente' => 'Expedientes', 'Unidad documental' => 'Unidades documentales',
+    'Unidad documental simple' => 'Unidades documentales simples', 'Colección' => 'Colecciones', 'Expediente' => 'Expedientes', 'Unidad documental' => 'Unidades documentales',
     'Colección facticia' => 'Colecciones facticias', 'Pieza' => 'Piezas', 'Item' => 'Items', 'Ítem' => 'Ítems', 'Lápiz' => 'Lápices'] as $one => $many) {
     $check("plural «{$one}»", $T::plural($one, 'es'), $many);
 }
