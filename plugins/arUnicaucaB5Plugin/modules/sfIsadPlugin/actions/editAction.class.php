@@ -242,6 +242,19 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
 
                 break;
 
+            case 'extentAndMedium':
+                parent::addField($name);
+                // HAL-01 (CAT-02, CAT-04): AtoM solo avisaba de «Extensión y medio» después de guardar, y al editar se podía
+                // vaciar Folios y perder el valor. En la unidad documental los Folios se exigen al crearla y no se pueden
+                // vaciar si ya tenía un valor. Una ficha que llegó sin Folios del catálogo (7549, 3955) se sigue pudiendo
+                // guardar así: no se obliga a inventar el dato.
+                $this->form->setValidator($name, new sfValidatorString(
+                    ['required' => $this->mustFill('extentAndMedium'), 'trim' => true],
+                    ['required' => $this->context->i18n->__('Escribe los folios de la unidad documental.')]
+                ));
+
+                break;
+
             // arUnicaucaB5Plugin
             case 'remitentes':
             case 'destinatarios':
@@ -303,6 +316,18 @@ class sfIsadPluginEditAction extends InformationObjectEditAction
 
         if ('identifier' === $field) {
             return arUnicaucaCatalogingLevels::PROFILE_GROUPING !== $profile;
+        }
+
+        // HAL-01: Folios obligatorios al crear una unidad documental; al editarla, solo si ya tenía un valor.
+        if ('extentAndMedium' === $field) {
+            if (arUnicaucaCatalogingLevels::PROFILE_UNIT !== $profile) {
+                return false;
+            }
+            if ($this->isNewDescription() || !isset($this->resource->id)) {
+                return true;
+            }
+
+            return '' !== trim((string) $this->resource->getExtentAndMedium(['cultureFallback' => true]));
         }
 
         return arUnicaucaCatalogingLevels::PROFILE_GROUPING === $profile
