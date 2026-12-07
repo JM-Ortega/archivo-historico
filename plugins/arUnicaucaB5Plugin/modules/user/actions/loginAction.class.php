@@ -85,7 +85,10 @@ class UserLoginAction extends sfAction
                     $this->redirect('@homepage');
                 }
 
-                $this->form->getErrorSchema()->addError(new sfValidatorError(new sfValidatorPass(), 'Sorry, unrecognized email or password'));
+                $this->form->getErrorSchema()->addError(new sfValidatorError(
+                    new sfValidatorPass(),
+                    $this->context->i18n->__('Correo o contraseña incorrectos. También es posible que el usuario esté inactivo en el sistema.')
+                ));
             }
 
             // In some templates (language menu for example) the links are generated
