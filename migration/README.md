@@ -62,7 +62,7 @@ Deshacer una carga en DEV: `php symfony tools:delete-description -B <slug del fo
 
 Contrato de la carga (derivado del comportamiento verificado de AtoM 2.10 con `culture=es`):
 
-- Niveles y estado en español exacto (`Fondo`, `Serie`, `Subserie`, `Sección`, `Unidad documental simple`, `Publicado`; orden dado por la directora); con otro
+- Niveles y estado en español exacto (`Fondo`, `Sección`, `Serie`, `Subserie`, `Unidad documental simple`, `Publicado`; orden del modelo de catalogación); con otro
   nombre AtoM crea términos duplicados y deja la descripción en Borrador.
 - Título = signatura completa. `identifier` conserva la signatura; si la normalización la cambió, la original va en
   `alternativeIdentifiers`.
