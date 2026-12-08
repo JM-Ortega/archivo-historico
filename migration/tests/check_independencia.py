@@ -16,8 +16,8 @@ def check(condition, message):
 
 
 levels = [row["levelOfDescription"] for row in rows]
-check(levels[:2] == ["Fondo", "Serie"], "Fondo y Serie (Independencia) abren la jerarquía")
-check(levels.count("Subserie") == 1 and levels.count("Sección") == 2, "una subserie y dos secciones (orden de la directora)")
+check(levels[:2] == ["Fondo", "Sección"], "Fondo y Sección (Independencia) abren la jerarquía")
+check(levels.count("Serie") == 1 and levels.count("Subserie") == 2, "una serie y dos subseries (Fondo, Sección, Serie, Subserie)")
 check(levels.count("Unidad documental simple") == 4, "cuatro unidades documentales cargadas")
 check(len(quarantine) == 1 and quarantine[0]["identifier"] == "1 (Ind. C II -24 mn)", "la signatura repetida va a cuarentena")
 check(len({row["legacyId"] for row in rows}) == len(rows), "legacyId único")

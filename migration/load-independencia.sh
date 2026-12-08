@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ATOM=${ATOM_CONTAINER:-archivo-historico-atom-1}
 DB=${DB_CONTAINER:-archivo-historico-percona-1}
-CSV=migration/local/independencia/atom-independencia.csv
+CSV=${CSV:-migration/local/independencia/atom-independencia.csv}
 SLUG=${FOND_SLUG:-fondo-antiguo-archivo-central-del-cauca}
 EXPECTED_DESCENDANTS=${EXPECTED_DESCENDANTS:-7538}   # v12: 7.539 filas del CSV menos el fondo (la carga del 6-nov tenía 7534)
 php_atom() { docker exec "$ATOM" sh -c "cd /atom/src && php -d memory_limit=-1 symfony $*"; }
