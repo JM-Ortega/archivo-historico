@@ -62,7 +62,7 @@
                   </div>
 
                   <div class="col-xl-auto mb-3">
-                    <a href="#" class="delete-criterion" aria-label="<?php echo __('Delete criterion'); ?>">
+                    <a href="#" class="delete-criterion" aria-label="<?php echo __('Eliminar criterio'); ?>">
                       <i aria-hidden="true" class="fas fa-times text-muted"></i>
                     </a>
                   </div>
@@ -106,11 +106,11 @@
               </div>
 
               <div class="col-xl-auto mb-3">
-                <a href="#" class="d-none d-xl-block delete-criterion" aria-label="<?php echo __('Delete criterion'); ?>">
+                <a href="#" class="d-none d-xl-block delete-criterion" aria-label="<?php echo __('Eliminar criterio'); ?>">
                   <i aria-hidden="true" class="fas fa-times text-muted"></i>
                 </a>
                 <a href="#" class="d-xl-none delete-criterion btn btn-outline-danger w-100 mb-3">
-                  <?php echo __('Delete criterion'); ?>
+                  <?php echo __('Eliminar criterio'); ?>
                 </a>
               </div>
 
@@ -228,7 +228,7 @@
                       <?php } ?>
 
                       <fieldset class="col-12">
-                        <legend class="visually-hidden"><?php echo __('Top-level description filter'); ?></legend>
+                        <legend class="visually-hidden"><?php echo __('Filtro de descripciones de nivel superior'); ?></legend>
                         <div class="d-grid d-sm-block">
                           <div class="form-check d-inline-block me-2">
                             <input class="form-check-input" type="radio" name="topLod" id="adv-search-top-lod-1" value="1" <?php echo $topLod ? 'checked' : ''; ?>>
@@ -272,7 +272,7 @@
                   data-bs-toggle="tooltip"
                   data-bs-placement="auto"
                   title='<?php echo __(
-                      'Use these options to specify how the date range returns results. "Exact" means that the start and end dates of descriptions returned must fall entirely within the date range entered. "Overlapping" means that any description whose start or end dates touch or overlap the target date range will be returned.'
+                      'Use estas opciones para indicar cómo el rango de fechas filtra los resultados. «Exacto» significa que las fechas de inicio y fin de las descripciones devueltas deben estar completamente dentro del rango indicado. «Superposición» significa que se devolverá cualquier descripción cuya fecha de inicio o de fin toque o se superponga con el rango indicado.'
                   ); ?>'>
                   <i aria-hidden="true" class="fas fa-question-circle text-muted"></i>
                 </button>
