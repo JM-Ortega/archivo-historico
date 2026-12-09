@@ -228,7 +228,7 @@
                       <?php } ?>
 
                       <fieldset class="col-12">
-                        <legend class="visually-hidden"><?php echo __('Top-level description filter'); ?></legend>
+                        <legend class="visually-hidden"><?php echo __('Filtro de descripciones de nivel superior'); ?></legend>
                         <div class="d-grid d-sm-block">
                           <div class="form-check d-inline-block me-2">
                             <input class="form-check-input" type="radio" name="topLod" id="adv-search-top-lod-1" value="1" <?php echo $topLod ? 'checked' : ''; ?>>
