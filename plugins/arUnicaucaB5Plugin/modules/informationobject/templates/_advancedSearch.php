@@ -256,11 +256,11 @@
           <div class="criteria row mb-4">
 
             <div class="col-md-4 start-date">
-              <?php echo render_field($form->startDate->label(__('Start')), null, ['type' => 'date']); ?>
+              <?php echo render_field($form->startDate->label(__('Start')), null, ['type' => 'date', 'placeholder' => 'AAAA-MM-DD']); ?>
             </div>
 
             <div class="col-md-4 end-date">
-              <?php echo render_field($form->endDate->label(__('End')), null, ['type' => 'date']); ?>
+              <?php echo render_field($form->endDate->label(__('End')), null, ['type' => 'date', 'placeholder' => 'AAAA-MM-DD']); ?>
             </div>
 
             <fieldset class="col-md-4 date-type">
