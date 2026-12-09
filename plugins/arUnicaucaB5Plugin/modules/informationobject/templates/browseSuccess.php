@@ -4,6 +4,9 @@
 
 <?php $advancedSearch = filter_var($sf_request->getParameter('showAdvanced'), FILTER_VALIDATE_BOOLEAN); ?>
 
+<?php // La acción upstream titula la pestaña «Information object browse - …» con «browse» fijo (no traducible). ?>
+<?php $sf_response->setTitle(preg_replace('/^.*? browse - /', __('Search').' - ', $sf_response->getTitle(), 1)); ?>
+
 <?php slot('title'); ?>
   <?php echo get_partial('default/printPreviewBar'); ?>
   <div class="multiline-header ah-results-header d-flex align-items-center gap-3 mb-4">
