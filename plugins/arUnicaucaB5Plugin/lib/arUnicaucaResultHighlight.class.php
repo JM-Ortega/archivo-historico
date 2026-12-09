@@ -9,6 +9,8 @@
  *
  * Contrato:
  * - terms($query): lista de palabras (>= 2 caracteres, sin operadores AND/OR/NOT ni comodines, máx. 8, sin repetir).
+ *   Una frase entre comillas con varias palabras (p. ej. la signatura "Ind. C I -4 h") va completa, antes que las palabras,
+ *   para que se resalte entera y no solo «Ind».
  * - mark($html, $terms): $html con <mark class="ah-hit">…</mark>; sin términos devuelve $html igual.
  * - Coincide sin distinguir mayúsculas y con las vocales tildadas o sin tilde (Popayán = popayan) y la ñ como n (Quiñones = quinones),
  *   igual que el buscador (su analizador de español trata ñ y n como la misma letra; con «quinones» devuelve los mismos 42 resultados).
@@ -21,16 +23,24 @@ class arUnicaucaResultHighlight
     public static function terms($query)
     {
         $query = (string) $query;
-        preg_match_all('/[\p{L}\p{N}]+/u', $query, $found);
         $terms = [];
+        preg_match_all('/"([^"]*\S\s+\S[^"]*)"/u', $query, $phrases);
+        foreach ($phrases[1] as $phrase) {
+            $phrase = preg_replace('/\s+/u', ' ', trim($phrase));
+            if (count($terms) < self::MAX_TERMS) {
+                $terms[mb_strtolower($phrase, 'UTF-8')] = $phrase;
+            }
+        }
+        $query = preg_replace('/"[^"]*\S\s+\S[^"]*"/u', ' ', $query);
+        preg_match_all('/[\p{L}\p{N}]+/u', $query, $found);
         foreach ($found[0] as $word) {
             if (mb_strlen($word, 'UTF-8') < self::MIN_LENGTH || in_array(mb_strtoupper($word, 'UTF-8'), ['AND', 'OR', 'NOT'], true)) {
                 continue;
             }
-            $terms[mb_strtolower($word, 'UTF-8')] = $word;
             if (count($terms) >= self::MAX_TERMS) {
                 break;
             }
+            $terms[mb_strtolower($word, 'UTF-8')] = $word;
         }
 
         return array_values($terms);
@@ -60,6 +70,15 @@ class arUnicaucaResultHighlight
         $map = ['n' => '[nñ]', 'a' => '[aáàä]', 'e' => '[eéèë]', 'i' => '[iíìï]', 'o' => '[oóòö]', 'u' => '[uúùü]'];
         $out = '';
         foreach (preg_split('//u', $term, -1, PREG_SPLIT_NO_EMPTY) as $char) {
+            if (' ' === $char) {
+                $out .= '\s+'; // frase: admite varios espacios entre palabras
+                continue;
+            }
+            if (1 !== preg_match('/[\p{L}\p{N}]/u', $char)) {
+                // Frase: la puntuación es opcional, como para el buscador («Ind.: C I. -4 h» resalta «Ind. C I -4 h»).
+                $out .= preg_quote($char, '/').'?';
+                continue;
+            }
             $base = strtr(mb_strtolower($char, 'UTF-8'), ['á' => 'a', 'à' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ë' => 'e',
                 'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'ñ' => 'n']);
             $out .= $map[$base] ?? preg_quote($char, '/');

@@ -23,4 +23,9 @@ $check('no marca dentro de entidades', 'Ruiz &amp; Co' === $mark('Ruiz &amp; Co'
 $check('signatura', $mark('5640 (Ind. C II -24 mn) b', ['5640', 'mn']) === "{$m}5640</mark> (Ind. C II -24 {$m}mn</mark>) b");
 $check('sin términos devuelve igual', 'x' === $mark('x', []));
 $check('consulta con caracteres de regex', 'a.b (c)' === $mark('a.b (c)', arUnicaucaResultHighlight::terms('(( [a-z] ).*')));
+$check('frase entre comillas va completa y primero', arUnicaucaResultHighlight::terms('"Ind. C I -4 h" Popayán') === ['Ind. C I -4 h', 'Popayán']);
+$check('signatura entre comillas se resalta completa', $mark('143 (Ind. C I -4 h)', arUnicaucaResultHighlight::terms('"Ind. C I -4 h"')) === "143 ({$m}Ind. C I -4 h</mark>)");
+$check('frase con varios espacios en el texto', $mark('Real  Casa de Moneda', ['Real Casa de Moneda']) === "{$m}Real  Casa de Moneda</mark>");
+$check('la frase no marca palabras sueltas', 'Ind. C II -4 h' === $mark('Ind. C II -4 h', ['Ind. C I -4 h']));
+$check('variante «Ind.: C I. -4 h» resalta la signatura del texto', $mark('143 (Ind. C I -4 h)', ['Ind.: C I. -4 h']) === "143 ({$m}Ind. C I -4 h</mark>)");
 exit($fails ? 1 : 0);
