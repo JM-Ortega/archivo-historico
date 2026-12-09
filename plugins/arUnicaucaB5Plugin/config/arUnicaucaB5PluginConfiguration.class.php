@@ -33,6 +33,8 @@ require_once __DIR__.'/../lib/arUnicaucaResultPath.class.php'; // KAN-138
 require_once __DIR__.'/../lib/arUnicaucaCatalogingRules.class.php'; // KAN-173
 require_once __DIR__.'/../lib/arUnicaucaCatalogingRoutesGuard.class.php'; // KAN-173
 require_once __DIR__.'/../lib/arUnicaucaSearchCollectionGuard.class.php'; // DEF-20
+require_once __DIR__.'/../lib/arUnicaucaIndexingPolicy.class.php'; // canonical y noindex
+require_once __DIR__.'/../lib/arUnicaucaSitemap.class.php'; // /sitemap.xml
 
 class arUnicaucaB5PluginConfiguration extends arDominionB5PluginConfiguration
 {
@@ -70,5 +72,20 @@ class arUnicaucaB5PluginConfiguration extends arDominionB5PluginConfiguration
         $this->dispatcher->connect('controller.change_action', ['arUnicaucaCatalogingRoutesGuard', 'listen']);
         // DEF-20: la búsqueda filtrada por un fondo inexistente responde 404 en vez de un error 500.
         $this->dispatcher->connect('controller.change_action', ['arUnicaucaSearchCollectionGuard', 'listen']);
+
+        // Sitemap dinámico: módulo `sitemap` (de este plugin) y la ruta /sitemap.xml, antes de las rutas de descripciones.
+        $enabledModules = sfConfig::get('sf_enabled_modules');
+        $enabledModules[] = 'sitemap';
+        sfConfig::set('sf_enabled_modules', $enabledModules);
+        $this->dispatcher->connect('routing.load_configuration', [$this, 'routingLoadConfiguration']);
+    }
+
+    public function routingLoadConfiguration(sfEvent $event)
+    {
+        $event->getSubject()->prependRoute('arUnicauca_sitemap', new sfRequestRoute(
+            '/sitemap.xml',
+            ['module' => 'sitemap', 'action' => 'index'],
+            ['sf_method' => ['get', 'head']]
+        ));
     }
 }
