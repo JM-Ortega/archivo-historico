@@ -22,7 +22,7 @@
     }
   </style>
 <?php } ?>
-<header id="top-bar" class="navbar navbar-expand-lg navbar-dark d-print-none ah-site-header" role="navigation" aria-label="<?php echo __('Main navigation'); ?>">
+<header id="top-bar" class="navbar navbar-expand-lg navbar-dark d-print-none ah-site-header" role="navigation" aria-label="<?php echo __('Navegación principal'); ?>">
   <div class="container-fluid ah-site-header-inner">
     <a class="navbar-brand ah-site-brand" href="<?php echo url_for('@homepage'); ?>" title="<?php echo __('Home'); ?>" rel="home">
       <span class="ah-site-brand-name">Centro de investigaciones históricas Jose Maria Llorente</span>
