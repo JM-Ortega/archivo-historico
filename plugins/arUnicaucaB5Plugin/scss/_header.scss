@@ -247,6 +247,8 @@
     flex: 1 1 auto;
     padding-left: 0;
     border-left: 0;
+    // DEF-23: .navbar-brand de Bootstrap no parte líneas; en pantallas angostas el nombre del Centro desbordaba la página.
+    white-space: normal;
   }
 
   .ah-site-recognition {
@@ -254,7 +256,14 @@
   }
 
   .ah-site-header-tools {
+    flex-wrap: wrap;
     gap: .65rem;
+    max-width: 100%;
+  }
+
+  // DEF-23: en celular, «Portapapeles», «Idioma» y «Enlaces rápidos» pasan a otra línea en vez de salirse de la pantalla.
+  .ah-header-utilities {
+    flex-wrap: wrap;
   }
 }
 
