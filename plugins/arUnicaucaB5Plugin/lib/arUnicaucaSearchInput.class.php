@@ -41,6 +41,10 @@ class arUnicaucaSearchInput
     // prefijo («Ind.: C I -4 h») y punto tras la letra o el romano («Ind. C I. -4 h»).
     private const BARE_SIGNATURE_PATTERN = '/(?<![\p{L}\p{N}])(?:Ind|Col|Rep)\.\s*:?\s*\p{L}{1,3}\.?\s+[IVXLC]{1,5}\.?\s*-\s*\d+/iu';
 
+    // DEF-17: la signatura parcial sola, sin « -N» («Ind. C I»), también se busca como frase. Si no, «C» e «I» se buscan como
+    // palabras sueltas y aparecen signaturas ajenas («Ind. M I -1 c»). Solo cuando es todo el texto: «Ind. C I Popayán» no se toca.
+    private const PARTIAL_SIGNATURE_PATTERN = '/^(?:Ind|Col|Rep)\.\s*:?\s*\p{L}{1,3}\.?\s+[IVXLC]{1,5}\.?$/iu';
+
     // KAN-163: caracteres de la sintaxis de consulta de Elasticsearch (`query_string`) que no se conservan, porque sueltos o mal
     // puestos hacen fallar la búsqueda («Search error encountered»): `/` (abre una expresión regular), `\`, `^`, `:`, `!`,
     // corchetes, llaves, `~` (difusa/proximidad) y `&`/`|` (operadores `&&` y `||`: la pantalla ya ofrece Y/O/No).
@@ -135,7 +139,8 @@ class arUnicaucaSearchInput
             return $value;
         }
 
-        if (!$force && 1 !== preg_match(self::SIGNATURE_PATTERN, $value) && 1 !== preg_match(self::BARE_SIGNATURE_PATTERN, $value)) {
+        if (!$force && 1 !== preg_match(self::SIGNATURE_PATTERN, $value) && 1 !== preg_match(self::BARE_SIGNATURE_PATTERN, $value)
+            && 1 !== preg_match(self::PARTIAL_SIGNATURE_PATTERN, $value)) {
             return $value;
         }
 
