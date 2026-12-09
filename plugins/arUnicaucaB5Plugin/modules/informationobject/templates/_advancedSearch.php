@@ -62,7 +62,7 @@
                   </div>
 
                   <div class="col-xl-auto mb-3">
-                    <a href="#" class="delete-criterion" aria-label="<?php echo __('Delete criterion'); ?>">
+                    <a href="#" class="delete-criterion" aria-label="<?php echo __('Eliminar criterio'); ?>">
                       <i aria-hidden="true" class="fas fa-times text-muted"></i>
                     </a>
                   </div>
@@ -106,11 +106,11 @@
               </div>
 
               <div class="col-xl-auto mb-3">
-                <a href="#" class="d-none d-xl-block delete-criterion" aria-label="<?php echo __('Delete criterion'); ?>">
+                <a href="#" class="d-none d-xl-block delete-criterion" aria-label="<?php echo __('Eliminar criterio'); ?>">
                   <i aria-hidden="true" class="fas fa-times text-muted"></i>
                 </a>
                 <a href="#" class="d-xl-none delete-criterion btn btn-outline-danger w-100 mb-3">
-                  <?php echo __('Delete criterion'); ?>
+                  <?php echo __('Eliminar criterio'); ?>
                 </a>
               </div>
 
