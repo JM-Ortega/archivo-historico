@@ -272,7 +272,7 @@
                   data-bs-toggle="tooltip"
                   data-bs-placement="auto"
                   title='<?php echo __(
-                      'Use these options to specify how the date range returns results. "Exact" means that the start and end dates of descriptions returned must fall entirely within the date range entered. "Overlapping" means that any description whose start or end dates touch or overlap the target date range will be returned.'
+                      'Use estas opciones para indicar cómo el rango de fechas filtra los resultados. «Exacto» significa que las fechas de inicio y fin de las descripciones devueltas deben estar completamente dentro del rango indicado. «Superposición» significa que se devolverá cualquier descripción cuya fecha de inicio o de fin toque o se superponga con el rango indicado.'
                   ); ?>'>
                   <i aria-hidden="true" class="fas fa-question-circle text-muted"></i>
                 </button>
