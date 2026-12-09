@@ -85,7 +85,7 @@ echo "Sitemap"
 headers="$(curl -s -D - -o "$tmp" "$BASE/sitemap.xml")"
 check 'HTTP 200' 200 "$(printf '%s' "$headers" | head -1 | awk '{print $2}')"
 check 'Content-Type XML' 'application/xml; charset=utf-8' "$(printf '%s' "$headers" | grep -i '^content-type:' | cut -d' ' -f2- | tr -d '\r')"
-check 'Cache-Control de una hora' 'public, max-age=3600' "$(printf '%s' "$headers" | grep -i '^cache-control:' | cut -d' ' -f2- | tr -d '\r')"
+check 'Cache-Control sin caché compartida (lleva cookies de sesión)' 'private, no-store' "$(printf '%s' "$headers" | grep -i '^cache-control:' | cut -d' ' -f2- | tr -d '\r')"
 check '/index.php/sitemap.xml también responde' 200 "$(http_code "$BASE/index.php/sitemap.xml")"
 counts="$(fixture counts)"; published="${counts#published=}"; published="${published%% *}"; static="${counts##*static=}"
 check 'hay exactamente tres páginas estáticas públicas' 3 "$static"
@@ -123,7 +123,7 @@ if [ "$MUTATE" = "1" ]; then
   fixture unpublish "$SLUG" >/dev/null
   check 'borrador: acceso anónimo' 403 "$(http_code "$BASE/$SLUG")"
   check 'borrador: sin canonical y con noindex' "$noindex" "$(head_tags "$BASE/index.php/$SLUG")"
-  check 'dentro del TTL el sitemap puede seguir con la copia anterior (caché de una hora)' 1 "$(curl -s "$BASE/sitemap.xml" | grep -c "<loc>$BASEURL/$SLUG</loc>")"
+  check 'dentro del TTL el servidor puede seguir sirviendo la copia anterior (caché interna de una hora)' 1 "$(curl -s "$BASE/sitemap.xml" | grep -c "<loc>$BASEURL/$SLUG</loc>")"
   clear_sitemap_cache
   check 'sin archivo de caché' 0 "$(cache_files)"
   check 'tras limpiar la caché el borrador sale del sitemap' 0 "$(curl -s "$BASE/sitemap.xml" | grep -c "<loc>$BASEURL/$SLUG</loc>")"

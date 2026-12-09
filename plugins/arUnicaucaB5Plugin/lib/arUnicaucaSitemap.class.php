@@ -14,6 +14,9 @@
  * regenerando, se sirve la copia vencida en vez de repetir la consulta. Si el directorio no es escribible, se sirve el
  * XML recién generado sin guardarlo. Un archivo incompleto (sin `</urlset>`) se descarta.
  *
+ * Esta caché es solo del servidor: la respuesta HTTP se envía con `Cache-Control: private, no-store` (lleva cookies de
+ * sesión), así que ni Cloudflare ni los clientes la guardan.
+ *
  * Un sitemap admite hasta 50.000 URL y 50 MB sin comprimir; hoy son unas 7.500 y menos de 1 MB.
  */
 class arUnicaucaSitemap

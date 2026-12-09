@@ -15,7 +15,9 @@ class sitemapIndexAction extends sfAction
 
         $response = $this->getResponse();
         $response->setContentType('application/xml; charset=utf-8');
-        $response->setHttpHeader('Cache-Control', 'public, max-age='.arUnicaucaSitemap::TTL);
+        // La respuesta lleva las cookies de sesión que emite el framework: no debe guardarla ninguna caché compartida
+        // (CDN, proxy). La caché de una hora es la interna del XML (arUnicaucaSitemap::TTL), no la HTTP.
+        $response->setHttpHeader('Cache-Control', 'private, no-store');
         // El archivo del sitemap no necesita aparecer en los resultados; los buscadores lo procesan igual.
         $response->setHttpHeader('X-Robots-Tag', 'noindex');
 
