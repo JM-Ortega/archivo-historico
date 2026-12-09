@@ -35,6 +35,12 @@ class arUnicaucaSearchInput
     // El punto es obligatorio: sin él, «(Colombia)», «(Colonial)» o «(República)» se tomarían por una signatura.
     private const SIGNATURE_PATTERN = '/\(\s*(?:Ind|Col|Rep)\./iu';
 
+    // La misma signatura escrita SIN paréntesis y sin el número que la antecede («Ind. C I -4 h»), que es como se busca en
+    // la práctica. Además del prefijo con punto exige la forma «<letras> <romano> -<número>», así que «Ind. C I» (sin « -4»)
+    // o un texto que solo contenga «Ind.» no se tocan. Admite las variantes de escritura del catálogo: dos puntos tras el
+    // prefijo («Ind.: C I -4 h») y punto tras la letra o el romano («Ind. C I. -4 h»).
+    private const BARE_SIGNATURE_PATTERN = '/(?<![\p{L}\p{N}])(?:Ind|Col|Rep)\.\s*:?\s*\p{L}{1,3}\.?\s+[IVXLC]{1,5}\.?\s*-\s*\d+/iu';
+
     // KAN-163: caracteres de la sintaxis de consulta de Elasticsearch (`query_string`) que no se conservan, porque sueltos o mal
     // puestos hacen fallar la búsqueda («Search error encountered»): `/` (abre una expresión regular), `\`, `^`, `:`, `!`,
     // corchetes, llaves, `~` (difusa/proximidad) y `&`/`|` (operadores `&&` y `||`: la pantalla ya ofrece Y/O/No).
@@ -129,7 +135,7 @@ class arUnicaucaSearchInput
             return $value;
         }
 
-        if (!$force && 1 !== preg_match(self::SIGNATURE_PATTERN, $value)) {
+        if (!$force && 1 !== preg_match(self::SIGNATURE_PATTERN, $value) && 1 !== preg_match(self::BARE_SIGNATURE_PATTERN, $value)) {
             return $value;
         }
 
