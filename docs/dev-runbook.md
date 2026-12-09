@@ -337,6 +337,26 @@ libre —con `-f compose.yaml -f <override de imágenes> -p <proyecto>` para no 
 segundo fresh install. Comprueba antes del RESET que ningún recurso E2E coincide con los de la DEV y al final que la DEV
 queda idéntica. Limpia solo lo suyo. Requiere red (submódulo) y unos minutos.
 
+## Indexación en buscadores (canonical, noindex y sitemap)
+
+Todo vive en `arUnicaucaB5Plugin` y viaja con el DEPLOY; no hay pasos de RECONCILE ni cambios en Nginx, `robots.txt` ni `no_script_name`.
+
+- **Política** (`lib/arUnicaucaIndexingPolicy.class.php`, invocada desde `templates/_layout_start_webpack.php`): lista de permitidos por módulo y acción efectivos.
+  Las descripciones **publicadas** (todos los niveles y formatos alternos `;isad`, `;dc`…) y las tres páginas estáticas públicas (`home`, `about`, `privacy`; `STATIC_PAGES`) llevan `<link rel="canonical">` hacia
+  `{siteBaseUrl}/{slug}` (la portada, `/`). Todo lo demás —login (también el que AtoM muestra con 200 en rutas protegidas), edición, historial, usuarios,
+  portapapeles, búsquedas, listados, errores, borradores y cualquier otra página estática— lleva `<meta name="robots" content="noindex">`. Un módulo nuevo queda excluido por defecto, y ante un error
+  interno la página sale con `noindex` en vez de fallar.
+- **Sitemap** (`GET /sitemap.xml`, `modules/sitemap` y `lib/arUnicaucaSitemap.class.php`): las descripciones publicadas (consulta y clase de URL nativas de AtoM) más
+  solo inicio, Acerca de y Privacidad. No incluye autoridades (responden 404), borradores, otras páginas estáticas ni `/home`. Hay dos cachés distintas, ambas de una hora: la **interna** (el XML guardado en `cache/`, TTL 3600 s; `symfony cc` y cada
+  despliegue la vacían y se regenera en la siguiente petición) y la **HTTP** (`Cache-Control: public, max-age=3600`, que aplican Cloudflare y los clientes y no se vacía desde el servidor). Publicar o despublicar se refleja en el servidor como mucho una hora después (o al limpiar la caché interna) y en lo que ven los clientes puede tardar hasta otra hora más.
+- **Dominio:** esquema, host y puerto salen del ajuste `siteBaseUrl` (Administración > Configuración); si cambia el dominio, actualizarlo ahí. Si falta, no es una URL http(s) válida o apunta a una dirección local (`localhost`, `127.x.x.x`, `::1`, `*.localhost`), se usa el de la propia petición: en desarrollo, con cualquier puerto, los enlaces del sitemap y los canonical son los que de verdad responden, sin cambiar ningún ajuste.
+- **Límite:** un sitemap admite 50.000 URL y 50 MB; hoy son unas 7.500 y menos de 1 MB. Si el catálogo se acercara, habría que pasar a un índice de sitemaps.
+- **Pendiente fuera del código:** dar de alta el dominio y enviar `/sitemap.xml` en Google Search Console y Bing Webmaster Tools (`robots.txt` no declara el sitemap para no fijar el dominio).
+- **Prueba:** `plugins/arUnicaucaB5Plugin/tests/test-indexing.sh` (solo lectura; `BASE` y `COMPOSE_PROJECT_NAME` para otro entorno). Con `INDEXING_TEST_MUTATE=1` y solo contra una URL local, además despublica una descripción de prueba, comprueba que sale del sitemap y la deja exactamente como estaba (estado y `updated_at`). La restauración está garantizada solo para las terminaciones que el script controla: fin normal, fallo de una comprobación o error del propio script, y señales que bash puede atrapar (Ctrl+C/INT, TERM, HUP). No cubre `kill -9`, corte de energía, caída de Docker o de la sesión; en ese caso el estado original se imprime al empezar (`estado original: <estado> <updated_at>`) y se restaura a mano con `INDEXING_MODE=restore INDEXING_STATUS=<estado> INDEXING_SLUG=<slug> INDEXING_TEST_MUTATE=1` (ver `tests/indexing-fixture.php`).
+- **Los enlaces «XML de Dublin Core 1.1» y «EAD 2002 XML» existen en el HTML de la ficha pero no se ven:** están en el panel lateral `#context-menu`, oculto por CSS (OCULTO-035); no hay ninguna copia en el panel principal.
+- **Hallazgo abierto, independiente de esto:** `GET /{slug};ead` (export EAD público) responde 500: *The template "indexSuccess.php" does not exist or is unreadable*.
+  Se reproduce en DEV y en Archive; no se ha investigado la causa.
+
 ## Nginx
 
 `docker/nginx/nginx.conf` se monta **solo lectura** en el contenedor: editarlo en el host no se aplica solo. Tras editarlo:
