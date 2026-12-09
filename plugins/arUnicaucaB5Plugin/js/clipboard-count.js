@@ -100,10 +100,47 @@
       });
   };
 
-  // AtoM crea window.atomClipboard en el «ready» de jQuery (DOMContentLoaded); «load» llega siempre después.
-  if ("complete" === document.readyState) {
-    setTimeout(sync, 0);
+  const showOnlyDescriptions = (clipboard) => {
+    if (!clipboard || clipboard.ucOnlyDescriptions) {
+      return;
+    }
+    const original = clipboard.updateCounts.bind(clipboard);
+    clipboard.updateCounts = () => {
+      original();
+      const block = document.getElementById("counts-block");
+      if (block) {
+        const label = block.getAttribute("data-information-object-label") || "";
+        const items = clipboard.items && Array.isArray(clipboard.items.informationObject)
+          ? clipboard.items.informationObject
+          : [];
+        block.textContent = `${label}${items.length}`;
+      }
+    };
+    clipboard.ucOnlyDescriptions = true;
+    clipboard.updateCounts();
+  };
+
+  const whenClipboardReady = (callback, tries = 50) => {
+    if (window.atomClipboard) {
+      callback(window.atomClipboard);
+    } else if (tries > 0) {
+      setTimeout(() => whenClipboardReady(callback, tries - 1), 100);
+    }
+  };
+
+  const start = () => whenClipboardReady((clipboard) => {
+    showOnlyDescriptions(clipboard);
+    sync();
+  });
+
+  if ("loading" === document.readyState) {
+    document.addEventListener("DOMContentLoaded", start);
   } else {
-    window.addEventListener("load", () => setTimeout(sync, 0));
+    start();
   }
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      start();
+    }
+  });
 })();

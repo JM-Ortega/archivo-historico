@@ -175,9 +175,9 @@ Prueba de integración (proyecto aislado, no toca la DEV; ~4 min): `config/atom/
 
 ## Reconcile de AtoM (desired state)
 
-`reconcile` (one-shot, como `bootstrap` y `theme_build`) alinea el estado PROJECT-MANAGED de AtoM que el proyecto gestiona hoy, en cinco pasos que corren en orden
+`reconcile` (one-shot, como `bootstrap` y `theme_build`) alinea el estado PROJECT-MANAGED de AtoM que el proyecto gestiona hoy, en diez pasos que corren en orden
 (`config/atom/reconcile.sh`; el primero que falla corta): (1) `arUnicaucaB5Plugin` **debe estar habilitado**, (2) `check_for_updates = 0` (ver
-[arriba](#configuración-crítica-de-atom-cultura-timezone-secreto-csrf-y-updates)), (3) los [términos propios del proyecto](#términos-project-managed-de-taxonomías) existen, (4) `require_strong_passwords = 1`, (5) `inherit_code_informationobject = 0` y, después de la política de privacidad y la página «Acerca de», (8) el grupo `editor` (101) se llama «catalogador». No es un reconciliador genérico. Vive en `config/atom/`:
+[arriba](#configuración-crítica-de-atom-cultura-timezone-secreto-csrf-y-updates)), (3) los [términos propios del proyecto](#términos-project-managed-de-taxonomías) existen, (4) `require_strong_passwords = 1`, (5) `inherit_code_informationobject = 0` y, después de la política de privacidad y la página «Acerca de», (8) el grupo `editor` (101) se llama «catalogador»; al final, (10) `audit_log_enabled = 1` ([registro de modificaciones](#registro-de-modificaciones-de-descripciones)). No es un reconciliador genérico. Vive en `config/atom/`:
 
 | Fichero | Papel |
 | --- | --- |
@@ -188,9 +188,10 @@ Prueba de integración (proyecto aislado, no toca la DEV; ~4 min): `config/atom/
 | `config/atom/reconcile-strong-passwords.php` | Paso 4: `require_strong_passwords = 1` (vía `php symfony tools:run`) |
 | `config/atom/reconcile-reference-codes.php` | Paso 5: `inherit_code_informationobject = 0` (vía `php symfony tools:run`) |
 | `config/atom/reconcile-group-names.php` | Paso 8: el grupo `editor` de AtoM (id 101) se llama «catalogador» en `es` (vía `php symfony tools:run`). Solo ese nombre; nunca permisos, miembros ni el nombre `en`. Si alguien le puso otro nombre, o si otro grupo ya se llama «catalogador», es STOP (100) sin escribir |
+| `config/atom/reconcile-audit-log.php` | Paso 10: `audit_log_enabled = 1` (vía `php symfony tools:run`) |
 | `config/atom/reconcile-terms.php` | Paso 3: términos PROJECT-MANAGED de taxonomías (vía `php symfony tools:run`); el desired state está en el propio script |
 | `config/atom/runtime-config.sh`, `config/atom/dev-secrets.sh` | Entrypoint del proyecto y proveedor del secreto DEV (ver arriba) |
-| `config/atom/tests/test-reconcile-plugins.sh`, `config/atom/tests/test-reconcile-terms.sh`, `config/atom/tests/test-reconcile-strong-passwords.sh`, `config/atom/tests/test-reconcile-reference-codes.sh`, `config/atom/tests/test-critical-config.sh` | Pruebas de integración (ver [Pruebas](../README.md#pruebas)) |
+| `config/atom/tests/test-reconcile-plugins.sh`, `config/atom/tests/test-reconcile-terms.sh`, `config/atom/tests/test-reconcile-strong-passwords.sh`, `config/atom/tests/test-reconcile-reference-codes.sh`, `config/atom/tests/test-reconcile-audit-log.sh`, `config/atom/tests/test-critical-config.sh` | Pruebas de integración (ver [Pruebas](../README.md#pruebas)) |
 
 Semántica: por cada plugin requerido → valida el formato del `.conf` → valida su **source mínimo** (existe `plugins/<nombre>/config/<nombre>Configuration.class.php`,
 declara la clase y es PHP válido) → observa `tools:atom-plugins list` → si **falta**, `tools:atom-plugins add` → **vuelve a observar** y exige que el
@@ -241,6 +242,19 @@ Remitente). Hoy el grupo catalogador (el `editor` de AtoM, id 101) puede borrar 
 Ojo: el import CSV/EAD de AtoM resuelve el nivel de descripción **por nombre en la cultura del usuario** y, si no lo encuentra, crea un término nuevo; el export
 CSV usa siempre el nombre `en`. Un CSV exportado (`Section`) e importado en `es` crea un `Section` duplicado sin `code` (lo mismo pasa con los niveles estándar,
 p. ej. `Fonds`). El reconcile lo reportará como homónimo.
+
+
+## Registro de modificaciones de descripciones
+
+El paso 10 del reconcile activa la auditoría nativa de AtoM (RF-06): desde ese momento cada alta o modificación guardada de una descripción deja en `audit_log` la
+fecha, el tipo de acción y el usuario. No reconstruye autoría de cambios anteriores.
+
+- **Consulta:** Administrador → Historial (solo administradores; columna «Responsable»). Con la auditoría activa el historial se arma desde `audit_log`, así que **no lista
+  lo creado o modificado antes de activarla**. El detalle de una descripción está en `/{slug}/informationobject/modifications`, que el plugin restringe a quien puede
+  editarla (la acción nativa la mostraba a cualquiera con permiso de lectura, incluido el público).
+- **Instalaciones nuevas y existentes:** `docker compose run --rm reconcile` en DEV; en una instalación nativa, ejecutar como usuario de runtime
+  `php symfony tools:run <ruta>/config/atom/reconcile-audit-log.php` desde la raíz de AtoM, dentro del RECONCILE explícito (`config/atom/` no viaja en el paquete de DEPLOY).
+- **Prueba:** `config/atom/tests/test-reconcile-audit-log.sh`.
 
 ## Estados problemáticos conocidos
 

@@ -129,6 +129,70 @@
       noLevel.addEventListener("click", () => start("general", "identifier"));
     }
 
+    // Enter dentro de un autocompletado no envía la ficha: sin una sugerencia resaltada, el navegador la guardaba y lo
+    // escrito se perdía. Solo se anula el envío implícito: la sugerencia resaltada la sigue eligiendo el widget, y un nombre
+    // nuevo se confirma, como siempre, al salir del campo (Tab). En captura, para cubrir las cajas que crea AtoM después.
+    root.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Enter" && event.target.matches("input.form-autocomplete, input.yui-ac-input")) {
+          event.preventDefault();
+        }
+      },
+      true,
+    );
+
+    // KAN-173 (N-03): al salir de un autocompletado múltiple con un nombre sin confirmar, js/autocomplete.js de AtoM convierte
+    // el texto en un elemento de la lista y llama a `$input.select()`, que además enfoca esa caja: el foco vuelve a ella aunque
+    // el catalogador haya hecho clic en otro campo (p. ej. de Remitente a Destinatario), y lo que escribe después va al campo
+    // equivocado. Si la salida fue por un clic en otro control, se le devuelve el foco a ese control. Con el teclado (Tab) no
+    // se toca: sigue confirmando el nombre y conservando el foco, como hasta ahora.
+    let pointerTarget = null;
+    let pointerAt = 0;
+    root.addEventListener(
+      "mousedown",
+      (event) => {
+        pointerTarget = event.target.closest ? event.target.closest("input:not([type=hidden]), textarea, select, button, a[href]") : null;
+        pointerAt = Date.now();
+      },
+      true,
+    );
+    root.addEventListener(
+      "focusout",
+      (event) => {
+        const input = event.target;
+        const target = pointerTarget;
+        if (!input.matches || !input.matches("input.yui-ac-input") || !target || target === input || Date.now() - pointerAt > 500) {
+          return;
+        }
+        const restore = () => {
+          if (document.activeElement === input && document.contains(target) && !target.disabled) {
+            target.focus();
+          }
+        };
+        setTimeout(restore, 0);
+        setTimeout(restore, 150);
+      },
+      true,
+    );
+
+    // KAN-173 (N-05): js/autocomplete.js de AtoM crea cada elemento de la lista con `title="Remove item"` fijo en inglés (no
+    // pasa por i18n). Se traduce al aparecer, solo dentro de este formulario y sin tocar el comportamiento del elemento.
+    const translateChips = (scope) => {
+      scope.querySelectorAll('li[title="Remove item"]').forEach((li) => li.setAttribute("title", "Quitar elemento"));
+    };
+    translateChips(root);
+    new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node.nodeType === 1) {
+          if (node.matches('li[title="Remove item"]')) {
+            node.setAttribute("title", "Quitar elemento");
+          }
+          translateChips(node);
+        }
+      }));
+    }).observe(root, { childList: true, subtree: true });
+
     // Un campo que el catalogador ya tocó (o reveló) sigue visible aunque cambie el perfil.
     const markUsed = (event) => {
       const field = event.target.closest && event.target.closest(".ah-switch");
@@ -174,6 +238,24 @@
         }
       }
     });
+
+    // KAN-173/KAN-164: si el formulario vuelve con un error y hay filas escritas en «Agregar nuevos niveles inferiores» (p. ej. una
+    // unidad sin Folios), la tabla está dentro de los campos adicionales, cerrados: se abre para que el catalogador vea la fila
+    // y complete el dato sin perder lo escrito. El mensaje general ya está visible arriba.
+    if (document.querySelector(".alert-danger")) {
+      const filledChild = Array.from(root.querySelectorAll('[name^="updateChildLevels"]')).some(
+        (el) => el.type !== "hidden" && el.value !== "" && el.closest("tr") && el.closest("tr").nextElementSibling,
+      );
+      if (filledChild) {
+        const childPanel = root.querySelector('[name^="updateChildLevels"]').closest(".accordion-collapse");
+        if (childPanel) {
+          bootstrap.Collapse.getOrCreateInstance(childPanel, { toggle: false }).show();
+        }
+        if (additionalPanel) {
+          bootstrap.Collapse.getOrCreateInstance(additionalPanel, { toggle: false }).show();
+        }
+      }
+    }
 
     // La adaptación solo rige desde aquí: sin este script (JavaScript desactivado, bundle caído o aún cargando) la raíz no
     // lleva `.ah-js` y la página es el formulario general completo, sin estado inicial ni ocultación.

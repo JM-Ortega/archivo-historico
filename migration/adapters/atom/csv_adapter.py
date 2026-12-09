@@ -1,12 +1,12 @@
 """Adapter AtoM: registros canónicos -> CSV de importación de descripciones archivísticas.
 
 Alcance: produce el CSV que consume `php symfony csv:import` (AtoM 2.10, cultura `es`) para la Sección Independencia:
-Fondo -> Serie -> Subserie -> Sección -> Asunto. El CSV de AtoM es la SALIDA de este adapter; el modelo de datos
+Fondo -> Sección -> Serie -> Subserie -> Unidad documental simple. El CSV de AtoM es la SALIDA de este adapter; el modelo de datos
 del proyecto es el canónico (ver migration/canonical/README.md).
 
 Decisiones (acordadas con el Archivo o derivadas del comportamiento verificado de AtoM):
 - Título = signatura completa (pedido de la directora el 6-nov-2026); no se generan títulos.
-- Los niveles y el estado van en español exacto (`Fondo`, `Serie`, `Subserie`, `Sección`, `Asunto`, `Publicado`): con `culture=es` AtoM
+- Los niveles y el estado van en español exacto (`Fondo`, `Sección`, `Serie`, `Subserie`, `Unidad documental simple`, `Publicado`): con `culture=es` AtoM
   busca el nombre en español y, si no coincide, crea términos duplicados y deja la descripción en Borrador.
 - Remitente y Destinatario son eventos con actor (tipos creados por el reconcile); la fecha va en cada evento.
 - La signatura original se conserva en `alternativeIdentifiers` cuando la normalización cambió algo.
@@ -31,11 +31,12 @@ COLUMNS = [
 REPOSITORY = "Centro de Investigaciones Históricas José María Llorente"
 FONDS_TITLE = "Fondo Antiguo Archivo Central del Cauca"
 SECTION_TITLE = "Independencia"
-# Jerarquía dada por la directora el 6-nov-2026, tal cual: Fondo, Serie, Subserie, Sección y Asunto. Se asigna por profundidad:
-#   Fondo Antiguo (1) > Independencia (2: Serie) > CIVIL, ECLESIÁSTICO... (3: Subserie) > Minas, Tributos... (4: Sección) > ficha (5: Asunto)
+# Jerarquía del modelo de catalogación (Acta 12 y formulario): Fondo, Sección, Serie, Subserie y Unidad documental. Reemplaza el orden
+# de la carga del 6-nov (Fondo, Serie, Subserie, Sección). Se asigna por profundidad:
+#   Fondo Antiguo (1) > Independencia (2: Sección) > CIVIL, ECLESIÁSTICO... (3: Serie) > Minas, Tributos... (4: Subserie) > ficha (5: Unidad documental simple, nivel nativo de AtoM)
 # Las claves son la profundidad en el catálogo; cambiar un nombre es editar este diccionario y regenerar el CSV.
 LEVELS = {
-    "fonds": "Fondo", "section": "Serie", "series": "Subserie", "subseries": "Sección", "document": "Asunto",
+    "fonds": "Fondo", "section": "Sección", "series": "Serie", "subseries": "Subserie", "document": "Unidad documental simple",
 }
 PUBLISHED = "Publicado"
 ORIGINAL_LABEL = "Signatura original del catálogo"

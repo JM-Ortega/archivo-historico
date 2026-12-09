@@ -52,10 +52,10 @@ Cascada:
 @import "header";
 @import "footer";
 
-@include media-breakpoint-up(md) {
+@include media-breakpoint-up(xxl) {
   #sidebar {
     position: relative;
-    left: -4rem;
+    left: calc(-1 * clamp(0px, (100vw - #{map-get($container-max-widths, xxl)}) / 2 - 1rem, 4rem));
   }
 }
 

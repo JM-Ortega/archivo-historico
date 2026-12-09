@@ -17,14 +17,53 @@
   <?php echo get_component('informationobject', 'descriptionHeader', ['resource' => $resource, 'title' => (string) $isad]); ?>
 
   <?php if (isset($errorSchema)) { ?>
-    <div class="alert alert-danger" role="alert">
-      <ul class="<?php echo render_b5_show_list_css_classes(); ?>">
-        <?php foreach ($errorSchema as $error) { ?>
-          <?php $error = sfOutputEscaper::unescape($error); ?>
-          <li><?php echo $error->getMessage(); ?></li>
-        <?php } ?>
-      </ul>
-    </div>
+    <?php
+        // KAN-173: es el repaso de completitud ISAD(G) de AtoM (solo para quien edita), no un error: la ficha está guardada
+        // y el formulario no exige estos datos a una ficha que ya existe sin ellos (p. ej. una unidad histórica sin folios: KAN-164
+        // solo los exige al crear una unidad documental). Un elemento vacío se nombra como en el
+        // formulario; cualquier otro aviso (p. ej. nivel incoherente con el superior) conserva su texto.
+        // Los nombres son los del formulario del perfil de la ficha (Unidad: Signatura, Folios, Fecha; Agrupación y sin nivel:
+        // Volumen y soporte, Fechas). Un elemento que el formulario del perfil no ofrece (el identificador de una agrupación)
+        // no se pide en el aviso: el catalogador no puede completarlo desde allí.
+        $catalogingProfile = arUnicaucaCatalogingLevels::profile(sfOutputEscaper::unescape($resource->levelOfDescription));
+        $isUnit = arUnicaucaCatalogingLevels::PROFILE_UNIT === $catalogingProfile;
+        $pendingLabels = [
+            'dates' => $isUnit ? __('Fecha') : __('Fechas'),
+            'extentAndMedium' => $isUnit ? __('Folios') : __('Volumen y soporte'),
+            'levelOfDescription' => __('Nivel de descripción'),
+            'title' => __('Título'),
+        ];
+        if ($isUnit) {
+            $pendingLabels['identifier'] = __('Signatura');
+        } elseif (arUnicaucaCatalogingLevels::PROFILE_GENERAL === $catalogingProfile) {
+            $pendingLabels['identifier'] = __('Identificador');
+        }
+        $pending = $notices = [];
+        foreach (sfOutputEscaper::unescape($errorSchema) as $field => $error) {
+            if ('required' === $error->getCode() && 'identifier' === $field && !isset($pendingLabels['identifier'])) {
+                continue;
+            } elseif ('required' === $error->getCode() && isset($pendingLabels[$field])) {
+                $pending[] = $pendingLabels[$field];
+            } else {
+                $notices[] = $error->getMessage();
+            }
+        }
+    ?>
+    <?php if ([] !== $pending) { ?>
+      <div class="alert alert-info" role="status">
+        <p class="mb-0"><?php echo __('Descripción guardada. Para completarla según ISAD(G) falta: %1%.', ['%1%' => implode(', ', $pending)]); ?></p>
+      </div>
+    <?php } ?>
+    <?php if ([] !== $notices) { ?>
+      <?php // Cualquier otro aviso (nivel incoherente con el superior, etc.) conserva su severidad y su texto originales. ?>
+      <div class="alert alert-danger" role="alert">
+        <ul class="<?php echo render_b5_show_list_css_classes(); ?>">
+          <?php foreach ($notices as $notice) { ?>
+            <li><?php echo $notice; ?></li>
+          <?php } ?>
+        </ul>
+      </div>
+    <?php } ?>
   <?php } ?>
 
   <?php if (QubitInformationObject::ROOT_ID != $resource->parentId) { ?>
@@ -140,7 +179,7 @@
 
   <?php echo render_show(__('Level of description'), render_value_inline($resource->levelOfDescription), ['fieldLabel' => 'levelOfDescription']); ?>
 
-  <?php echo render_show(__('Folios'), render_value($resource->getCleanExtentAndMedium(['cultureFallback' => true])), ['fieldLabel' => 'extentAndMedium']); ?>
+  <?php echo render_show(arUnicaucaCatalogingLevels::PROFILE_UNIT === arUnicaucaCatalogingLevels::profile(sfOutputEscaper::unescape($resource->levelOfDescription)) ? __('Folios') : __('Volumen y soporte'), render_value($resource->getCleanExtentAndMedium(['cultureFallback' => true])), ['fieldLabel' => 'extentAndMedium']); ?>
 </section> <!-- /section#identityArea -->
 
 <section id="contextArea" class="border-bottom">

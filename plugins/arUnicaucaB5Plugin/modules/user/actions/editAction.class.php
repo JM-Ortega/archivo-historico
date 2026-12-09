@@ -116,6 +116,22 @@ class UserEditAction extends DefaultEditAction
         }
     }
 
+    public function preventPasswordReuse($validator, $value)
+    {
+        if (0 === strlen(trim($value))) {
+            return $value;
+        }
+
+        $salt = $this->resource->getSalt();
+        $passwordHash = $this->resource->getPasswordHash();
+
+        if (null !== $passwordHash && password_verify(sha1($salt.$value), $passwordHash)) {
+            throw new sfValidatorError($validator, $this->context->i18n->__('La nueva contraseña debe ser diferente de la contraseña actual.'));
+        }
+
+        return $value;
+    }
+
     protected function earlyExecute()
     {
         $this->form->getValidatorSchema()->setOption('allow_extra_fields', true);
@@ -175,17 +191,25 @@ class UserEditAction extends DefaultEditAction
 
                 // Use QubitValidatorPassword only when strong passwords are required
                 if (sfConfig::get('app_require_strong_passwords')) {
-                    $this->form->setValidator('password', new QubitValidatorPassword(
+                    $passwordValidator = new QubitValidatorPassword(
                         ['required' => !isset($this->getRoute()->resource)],
                         [
                             'invalid' => $this->context->i18n->__('Your password is not strong enough.'),
                             'min_length' => $this->context->i18n->__('Your password is not strong enough (too short).'),
                         ]
-                    ));
+                    );
                 } else {
-                    $this->form->setValidator('password', new sfValidatorString(['required' => !isset($this->getRoute()->resource)]));
+                    $passwordValidator = new sfValidatorString(['required' => !isset($this->getRoute()->resource)]);
                 }
 
+                if (isset($this->getRoute()->resource)) {
+                    $passwordValidator = new sfValidatorAnd([
+                        $passwordValidator,
+                        new sfValidatorCallback(['callback' => [$this, 'preventPasswordReuse']]),
+                    ]);
+                }
+
+                $this->form->setValidator('password', $passwordValidator);
                 $this->form->setWidget('password', new sfWidgetFormInputPassword());
 
                 // no break

@@ -52,7 +52,23 @@ $check('texto con (Colonial) no se vuelve frase', ['query' => 'acta (Colonial)']
 $check('texto con (República) no se vuelve frase', ['query' => 'decreto (República)'], $s(['query' => 'decreto (República)']));
 $check('avanzada, otro campo: (Reparto de tierras) no se vuelve frase', ['sq0' => 'reparto (Reparto de tierras)', 'sf0' => 'scopeAndContent'], $s(['sq0' => 'reparto (Reparto de tierras)', 'sf0' => 'scopeAndContent']));
 $check('una signatura Rep. sí se vuelve frase', ['query' => '"3 (Rep. C I -1 a)"'], $s(['query' => '3 (Rep. C I -1 a)']));
+// Signatura escrita sin paréntesis ni número previo («Ind. C I -4 h»): el « -4» se leía como «excluir 4» y solo «Ind» surtía efecto.
+$check('signatura sin paréntesis (básica) se vuelve frase', ['query' => '"Ind. C I -4 h"'], $s(['query' => 'Ind. C I -4 h']));
+$check('signatura sin paréntesis, minúsculas', ['query' => '"ind. c i -4 h"'], $s(['query' => 'ind. c i -4 h']));
+$check('signatura sin paréntesis en «Cualquier campo» (avanzada)', ['sq0' => '"Ind. C II -24 mn"'], $s(['sq0' => 'Ind. C II -24 mn']));
+$check('signatura sin paréntesis con «-» pegado al número y espacios', ['query' => '"Ind. E I - 7 of"'], $s(['query' => 'Ind. E I - 7 of']));
+$check('DEF-17: «Ind. C I» sola se busca como frase', ['query' => '"Ind. C I"'], $s(['query' => 'Ind. C I']));
+$check('DEF-17: «Ind. C I» con más texto no se toca', ['query' => 'Ind. C I Popayán'], $s(['query' => 'Ind. C I Popayán']));
+$check('DEF-17: solo «Ind.» no se toca', ['query' => 'Ind.'], $s(['query' => 'Ind.']));
+$check('«Ind.» dentro de un texto normal no se vuelve frase', ['query' => 'Ind. y Hacienda -3'], $s(['query' => 'Ind. y Hacienda -3']));
+$check('«Independencia -4» (exclusión intencional) no se toca', ['query' => 'Independencia -4'], $s(['query' => 'Independencia -4']));
+$check('comodín en signatura sin paréntesis se respeta (prefijo)', ['query' => 'Ind. C I -4*'], $s(['query' => 'Ind. C I -4*']));
 $check('signatura con espacio tras el paréntesis sigue siendo signatura', ['query' => '"9 ( Ind. C I -1 a)"'], $s(['query' => '9 ( Ind. C I -1 a)']));
+// Variantes de escritura presentes en el catálogo: «Ind.: C I -4 h» y «Ind. C I. -4 h». Sin la frase, el «:» se quitaba y el « -4» excluía.
+$check('signatura sin paréntesis con «:» tras el prefijo', ['query' => '"Ind.: C I -4 h"'], $s(['query' => 'Ind.: C I -4 h']));
+$check('signatura sin paréntesis con punto tras el romano', ['query' => '"Ind. C I. -4 h"'], $s(['query' => 'Ind. C I. -4 h']));
+$check('signatura sin paréntesis con punto tras la letra', ['sq0' => '"Ind. C. I -4 h"'], $s(['sq0' => 'Ind. C. I -4 h']));
+$check('DEF-17: «Ind.: C I» sola también va como frase', ['query' => '"Ind.: C I"'], $s(['query' => 'Ind.: C I']));
 
 echo "Sintaxis de consulta mal formada (no debe llegar a Elasticsearch)\n";
 $n = ['arUnicaucaSearchInput', 'neutralizeSyntax'];

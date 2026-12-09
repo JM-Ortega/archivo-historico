@@ -167,7 +167,15 @@
 
         echo "== Unidad documental con signatura (control: lo válido se sigue guardando) ==\n";
         $sig = "{$run} (Ind. T I -1 a)";
+        echo "== Unidad documental sin Folios (HAL-01, CAT-02) ==\n";
+        $n0 = $count();
         $r = $add($set($set($form, 'levelOfDescription', $unit), 'identifier', $sig));
+        $check('no se guarda: el formulario vuelve (200, sin redirigir)', [200, null], [$r['code'], $r['location']]);
+        $check('el mensaje dice que faltan los folios', true, false !== strpos($r['body'], 'Escribe los folios de la unidad documental.'));
+        $check('no se creó ninguna descripción', $n0, $count());
+
+        echo "== Unidad documental con signatura y Folios (control) ==\n";
+        $r = $add($set($set($set($form, 'levelOfDescription', $unit), 'identifier', $sig), 'extentAndMedium', '3'));
         $id = $idBySlugLocation($r['location']);
         $check('se guarda y redirige a la ficha', true, 302 === $r['code'] && null !== $id);
         if (null !== $id) {
@@ -186,6 +194,22 @@
             $check('el mensaje dice que falta la signatura', true, false !== strpos($r['body'], 'Escribe la signatura de la unidad documental.'));
             $check('la BD conserva la última signatura válida', $sig, $identifierOf($id));
             $check('y el título que tenía', $sig, $titleOf($id));
+        }
+
+        echo "== Editar vaciando los Folios (HAL-01, CAT-04) ==\n";
+        if (null !== $id) {
+            $extentOf = static fn (int $x) => $one("SELECT extent_and_medium FROM information_object_i18n WHERE id = ? AND culture = 'es'", [$x]);
+            $editHtml = $request($editPath)['body'];
+            $r = $request($editPath, $encode($set($serialize($editHtml), 'extentAndMedium', '')));
+            $check('no se guarda: el formulario vuelve (200, sin redirigir)', [200, null], [$r['code'], $r['location']]);
+            $check('el mensaje dice que faltan los folios', true, false !== strpos($r['body'], 'Escribe los folios de la unidad documental.'));
+            $check('la BD conserva los folios', '3', $extentOf($id));
+
+            echo "== Ficha que llegó sin Folios del catálogo (como la 7549 y la 3955) ==\n";
+            QubitPdo::modify('UPDATE information_object_i18n SET extent_and_medium = NULL WHERE id = ?', [$id]);
+            $editHtml = $request($editPath)['body'];
+            $r = $request($editPath, $encode($set($serialize($editHtml), 'scopeAndContent', "Texto editado sin folios {$run}")));
+            $check('se puede editar sin inventar los folios', 302, $r['code']);
         }
 
         echo "== Agrupación (Fondo) ==\n";

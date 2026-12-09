@@ -70,6 +70,7 @@ $hasFilterErrors = $form->hasErrors();
                 SERVÍA PARA: mostrar la institución archivística asociada a cada descripción en el historial.
                 MOTIVO: el historial se consulta con título y fecha; se oculta esta columna sin modificar el filtro ni los datos.
               */ ?>
+              <th class="ah-updates-col-meta"><?php echo __('Responsable'); ?></th>
               <th class="ah-updates-col-meta"><?php echo $dateColumnLabel; ?></th>
             </tr>
           </thead>
@@ -85,6 +86,10 @@ $hasFilterErrors = $form->hasErrors();
                       'slug' => $io->slug,
                       'module' => 'informationobject',
                   ]); ?>
+                </td>
+                <?php // RF-06: quién guardó el cambio, según el registro de modificaciones de AtoM. La página es solo de administradores. ?>
+                <td class="ah-updates-user" data-label="<?php echo __('Responsable'); ?>">
+                  <?php echo $result->userName ?: __('Sin usuario registrado'); ?>
                 </td>
                 <td class="ah-updates-date" data-label="<?php echo $dateColumnLabel; ?>">
                   <?php echo $formatUpdateDate($result->createdAt); ?>

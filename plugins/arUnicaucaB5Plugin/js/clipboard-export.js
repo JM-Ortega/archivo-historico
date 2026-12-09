@@ -41,13 +41,13 @@ const initializeClipboardExportPolling = () => {
           if ("alert-success" === `alert-${alert.type}`) {
             completed.add(alert.token);
           const existing = Array.from(document.querySelectorAll("body > #wrapper > .alert-success"))
-            .some((element) => element.textContent.includes("Download"));
+            .some((element) => element.textContent.includes(alert.token) || element.dataset.ucExportToken === alert.token);
           if (existing) {
             return;
           }
             const $alert = $(
               '<div class="alert alert-success alert-dismissible fade show" role="alert"></div>'
-            ).append(alert.message);
+            ).attr("data-uc-export-token", alert.token).append(alert.message);
             $alert.append(
               '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>'
             );

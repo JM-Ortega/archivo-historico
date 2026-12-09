@@ -5,7 +5,7 @@
  *
  * La acción JobsBrowseAction (upstream) solo entrega a la plantilla los trabajos del filtro actual, así que el número de las
  * otras pestañas se calcula aquí, sin tocar upstream. Usa los mismos criterios que esa acción: «activos» son los que están en
- * proceso, «fallidos» los que terminaron en error, y quien no es administrador solo cuenta sus propios trabajos.
+ * proceso, «fallidos» los que terminaron en error, y cada usuario solo cuenta sus propios trabajos.
  *
  * Uso en una vista: <?php use_helper('UcJobs'); ?> ... $counts = uc_jobs_counts(); // ['all' => 0, 'active' => 0, 'failed' => 0]
  * Estilos de la insignia: scss/_jobs.scss (.ah-jobs__count).
@@ -21,11 +21,9 @@ function uc_jobs_counts(): array
     $conditions = [];
     $params = [];
 
-    // Igual que JobsBrowseAction: si no es administrador, solo sus trabajos.
-    if (!$user->isAdministrator()) {
-        $conditions[] = 'job.user_id = ?';
-        $params[] = $user->getUserID();
-    }
+    // Igual que JobsBrowseAction: solo los trabajos del usuario.
+    $conditions[] = 'job.user_id = ?';
+    $params[] = $user->getUserID();
 
     $count = static function (array $extraConditions = [], array $extraParams = []) use ($conditions, $params): int {
         $where = array_merge($conditions, $extraConditions);

@@ -16,9 +16,9 @@ def check(condition, message):
 
 
 levels = [row["levelOfDescription"] for row in rows]
-check(levels[:2] == ["Fondo", "Serie"], "Fondo y Serie (Independencia) abren la jerarquía")
-check(levels.count("Subserie") == 1 and levels.count("Sección") == 2, "una subserie y dos secciones (orden de la directora)")
-check(levels.count("Asunto") == 4, "cuatro unidades documentales cargadas")
+check(levels[:2] == ["Fondo", "Sección"], "Fondo y Sección (Independencia) abren la jerarquía")
+check(levels.count("Serie") == 1 and levels.count("Subserie") == 2, "una serie y dos subseries (Fondo, Sección, Serie, Subserie)")
+check(levels.count("Unidad documental simple") == 4, "cuatro unidades documentales cargadas")
 check(len(quarantine) == 1 and quarantine[0]["identifier"] == "1 (Ind. C II -24 mn)", "la signatura repetida va a cuarentena")
 check(len({row["legacyId"] for row in rows}) == len(rows), "legacyId único")
 check(all(row["publicationStatus"] == "Publicado" and row["culture"] == "es" for row in rows), "estado y cultura en español")
@@ -36,6 +36,13 @@ tribute = by_id["10 (Ind. C I -10 t)"]
 check(tribute["alternativeIdentifiers"] == "10 (Ind. C 1- 10 t)", "código OCR normalizado y original conservado")
 check(tribute["eventStartDates"] == "1819-02-15|1819-02-15" and tribute["eventEndDates"] == "1819-02-17|1819-02-17", "rango de días en un mes")
 check(quarantine[0]["eventStartDates"] == "", "rango invertido no se convierte a fechas")
+
+import os  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "adapters", "atom"))
+import dates_es  # noqa: E402
+check(dates_es.parse("28 de junio de 1819 - 25 de m7519ayo de 1821") == ("", "", "ano_fuera_de_rango"),
+      "un año fuera de 1500–1950 (errata de la ficha 1169) no se convierte")
+check(dates_es.parse("1500")[2] == "" and dates_es.parse("31 de diciembre de 1950")[2] == "", "los extremos 1500 y 1950 se aceptan")
 print("PASS")
 
 # Comparación con el catálogo anterior (migration/independencia.py): las correcciones de OCR no cuentan como cambios.
@@ -63,3 +70,8 @@ cross = report_text.split("### Cruce remitente / destinatario", 1)[1].split("\n\
 total = sum(int(line.rsplit("|", 2)[1]) for line in cross.splitlines()[2:])
 check(total == sum(1 for _ in open(f"{out}/canonical.jsonl", encoding="utf-8")), "el cruce remitente/destinatario suma todas las fichas")
 
+# «Sin información» solo cuenta como vacío si es todo el valor («sin información; Persona Ejemplo» trae un nombre).
+check([independencia._blank(v) for v in ("", " . ", "Sin información.", "sin informacion", " SIN INFORMACIÓN .. ",
+                                          "sin información; Persona Ejemplo", "sin información, Persona", "Ejemplo")]
+      == [True, True, True, True, True, False, False, False],
+      "«sin información» solo es vacío cuando es todo el valor")

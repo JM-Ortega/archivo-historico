@@ -84,6 +84,10 @@
         <source>Digital objects with restricted access or copyright will not be exported.</source>
         <target>No se exportarán los objetos digitales con acceso restringido o derechos de autor.</target>
       </trans-unit>
+      <trans-unit id="21">
+        <source>Your description has been updated. Its descendants are being updated asynchronously – check the &lt;a class="alert-link" href="%1"&gt;job scheduler page&lt;/a&gt; for status and details.</source>
+        <target>La descripción se ha actualizado. Sus descendientes se están actualizando de forma asíncrona: consulte la &lt;a class="alert-link" href="%1"&gt;página de tareas programadas&lt;/a&gt; para ver el estado y los detalles.</target>
+      </trans-unit>
     </body>
   </file>
   <file source-language="en" target-language="es" datatype="plaintext" original="messages" date="2026-11-18T14:30:00Z" product-name="messages">

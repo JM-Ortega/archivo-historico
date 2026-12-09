@@ -68,6 +68,31 @@
       min-width: 0; // Permite truncar el título largo en lugar de empujar la insignia fuera.
     }
 
+    // HAL-02: en las filas sin conteo (unidades documentales) el nivel «Unidad documental simple» ocupaba todo el ancho
+    // y la signatura quedaba oculta tras los puntos suspensivos. Ahí nivel y título se reparten la fila y el nivel se
+    // acorta primero. Las agrupaciones (con conteo) no cambian.
+    &:not(:has(.ah-tree-count)) .text {
+      display: flex;
+      align-items: baseline;
+    }
+
+    &:not(:has(.ah-tree-count)) .text > a {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:not(:has(.ah-tree-count)) .text > span:first-child:not(:last-child) {
+      flex: 0 1 auto;
+      min-width: 2.5rem;
+      max-width: 40%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     // Nivel de descripción: etiqueta pequeña y apagada antes del título (el título es el protagonista de la fila).
     .text > span:first-child:not(:last-child) {
       margin-right: $ah-space-2 !important;

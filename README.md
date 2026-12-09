@@ -116,7 +116,7 @@ El source del theme vive en `plugins/arUnicaucaB5Plugin/` (repo) y se monta en l
 
 Los scripts de `scripts/test-*.sh` son pruebas de integración contra Docker (la del theme vive con él:
 `plugins/arUnicaucaB5Plugin/tests/test-theme.sh`; las del reconcile y de la configuración crítica, con su desired state:
-`config/atom/tests/test-reconcile-plugins.sh`, `config/atom/tests/test-reconcile-terms.sh`, `config/atom/tests/test-reconcile-strong-passwords.sh`, `config/atom/tests/test-reconcile-reference-codes.sh` y `config/atom/tests/test-critical-config.sh`, esta última sobre un proyecto Docker aislado). Los `test-db-probe`, `test-bootstrap`,
+`config/atom/tests/test-reconcile-plugins.sh`, `config/atom/tests/test-reconcile-terms.sh`, `config/atom/tests/test-reconcile-strong-passwords.sh`, `config/atom/tests/test-reconcile-reference-codes.sh`, `config/atom/tests/test-reconcile-audit-log.sh` y `config/atom/tests/test-critical-config.sh`, esta última sobre un proyecto Docker aislado). Los `test-db-probe`, `test-bootstrap`,
 `test-runtime`, `test-web` y `test-worker` operan sobre el proyecto DEV real sin borrar estado (nunca `down -v`).
 `scripts/test-image-portability.sh` compara la imagen `atom` final contra la imagen upstream cruda (`atom-upstream`,
 build-only) para probar la capa de portabilidad EOL, sin arrancar el runtime.

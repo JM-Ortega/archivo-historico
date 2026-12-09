@@ -11,6 +11,7 @@ import "./password-toggle";
 import "./clipboard-count";
 import "./export-alerts";
 import "./clipboard-export";
+import "./export-form";
 
 const initializeLoginControls = () => {
   const forgot = document.querySelector("[data-ah-login-forgot]");
