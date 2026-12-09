@@ -1,6 +1,6 @@
 <div class="visually-hidden-focusable p-3 border-bottom">
   <a class="btn btn-sm btn-secondary" href="#main-column">
-    <?php echo __('Skip to main content'); ?>
+    <?php echo __('Saltar al contenido principal'); ?>
   </a>
 </div>
 
