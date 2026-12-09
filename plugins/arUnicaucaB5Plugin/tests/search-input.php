@@ -62,6 +62,11 @@ $check('«Ind.» dentro de un texto normal no se vuelve frase', ['query' => 'Ind
 $check('«Independencia -4» (exclusión intencional) no se toca', ['query' => 'Independencia -4'], $s(['query' => 'Independencia -4']));
 $check('comodín en signatura sin paréntesis se respeta (prefijo)', ['query' => 'Ind. C I -4*'], $s(['query' => 'Ind. C I -4*']));
 $check('signatura con espacio tras el paréntesis sigue siendo signatura', ['query' => '"9 ( Ind. C I -1 a)"'], $s(['query' => '9 ( Ind. C I -1 a)']));
+// Variantes de escritura presentes en el catálogo: «Ind.: C I -4 h» y «Ind. C I. -4 h». Sin la frase, el «:» se quitaba y el « -4» excluía.
+$check('signatura sin paréntesis con «:» tras el prefijo', ['query' => '"Ind.: C I -4 h"'], $s(['query' => 'Ind.: C I -4 h']));
+$check('signatura sin paréntesis con punto tras el romano', ['query' => '"Ind. C I. -4 h"'], $s(['query' => 'Ind. C I. -4 h']));
+$check('signatura sin paréntesis con punto tras la letra', ['sq0' => '"Ind. C. I -4 h"'], $s(['sq0' => 'Ind. C. I -4 h']));
+$check('«Ind.: C I» sin « -N» sigue sin tocarse (solo se quita el «:»)', ['query' => 'Ind. C I'], $s(['query' => 'Ind.: C I']));
 
 echo "Sintaxis de consulta mal formada (no debe llegar a Elasticsearch)\n";
 $n = ['arUnicaucaSearchInput', 'neutralizeSyntax'];
